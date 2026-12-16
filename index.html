@@ -245,10 +245,13 @@
     mapImg.onload = () => { if (typeof renderMap === 'function') renderMap(); };
     mapImg.src = PORTRAITS.worldMap;
 
-    // ==================== AUDIO ENGINE (Web Audio API) ====================
+    // ==================== AUDIO ENGINE (Web Audio API + Retro BGM) ====================
     const SoundFX = {
       ctx: null,
       muted: false,
+      bgmTimer: null,
+      bgmStep: 0,
+      bgmStarted: false,
       init() {
         if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
           this.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -256,45 +259,140 @@
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume();
         }
+        if (!this.muted && !this.bgmStarted) {
+          this.startBgm();
+        }
+      },
+      startBgm() {
+        if (this.bgmTimer || this.muted || !this.ctx) return;
+        this.bgmStarted = true;
+        // Nostalgic 16-bit tactical RPG adventure motif (D minor / F major feel)
+        const melody = [
+          293.66, 0, 349.23, 440.00, 392.00, 349.23, 329.63, 0,
+          293.66, 329.63, 349.23, 0, 440.00, 392.00, 349.23, 329.63,
+          261.63, 0, 329.63, 392.00, 349.23, 329.63, 293.66, 0,
+          220.00, 261.63, 293.66, 349.23, 329.63, 0, 293.66, 0
+        ];
+        const bass = [
+          146.83, 146.83, 174.61, 174.61, 130.81, 130.81, 164.81, 164.81,
+          146.83, 146.83, 174.61, 174.61, 110.00, 110.00, 146.83, 146.83
+        ];
+        this.bgmTimer = setInterval(() => {
+          if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+          const now = this.ctx.currentTime;
+          const note = melody[this.bgmStep % melody.length];
+          const bNote = bass[Math.floor(this.bgmStep / 2) % bass.length];
+
+          if (note > 0) {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(note, now);
+            gain.gain.setValueAtTime(0.032, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now); osc.stop(now + 0.25);
+          }
+
+          if (this.bgmStep % 2 === 0 && bNote > 0) {
+            const bOsc = this.ctx.createOscillator();
+            const bGain = this.ctx.createGain();
+            bOsc.type = 'sine';
+            bOsc.frequency.setValueAtTime(bNote, now);
+            bGain.gain.setValueAtTime(0.028, now);
+            bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+            bOsc.connect(bGain); bGain.connect(this.ctx.destination);
+            bOsc.start(now); bOsc.stop(now + 0.43);
+          }
+          this.bgmStep++;
+        }, 280);
+      },
+      stopBgm() {
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+        this.bgmStarted = false;
+      },
+      playNoiseBurst(duration, freq, vol) {
+        if (!this.ctx) return;
+        const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+        noise.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+        noise.start();
       },
       play(type) {
         if (this.muted) return;
         this.init();
         if (!this.ctx) return;
         const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
 
         if (type === 'click') {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
           osc.type = 'triangle';
-          osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(300, now + 0.05);
+          osc.frequency.setValueAtTime(560, now);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.045);
           gain.gain.setValueAtTime(0.08, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-          osc.start(now); osc.stop(now + 0.06);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.055);
         } else if (type === 'coin') {
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, now);
-          osc.frequency.setValueAtTime(1318, now + 0.06);
-          gain.gain.setValueAtTime(0.1, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-          osc.start(now); osc.stop(now + 0.23);
+          [987.77, 1318.51].forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.06);
+            gain.gain.setValueAtTime(0.09, now + idx * 0.06);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.18);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.06); osc.stop(now + idx * 0.06 + 0.19);
+          });
         } else if (type === 'battle') {
+          // Punchy gunshot crack + cannon thump
+          this.playNoiseBurst(0.14, 1800, 0.12);
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
           osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(180, now);
-          osc.frequency.exponentialRampToValueAtTime(60, now + 0.18);
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
           gain.gain.setValueAtTime(0.1, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-          osc.start(now); osc.stop(now + 0.21);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now); osc.stop(now + 0.18);
+        } else if (type === 'fanfare') {
+          // 4-note victory / level-up arpeggio
+          [523.25, 659.25, 783.99, 1046.50].forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now + idx * 0.08);
+            gain.gain.setValueAtTime(0.1, now + idx * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.28);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.08); osc.stop(now + idx * 0.08 + 0.3);
+          });
         } else if (type === 'alert') {
-          osc.type = 'square';
-          osc.frequency.setValueAtTime(440, now);
-          osc.frequency.setValueAtTime(330, now + 0.12);
-          gain.gain.setValueAtTime(0.07, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-          osc.start(now); osc.stop(now + 0.3);
+          [440, 330].forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(f, now + idx * 0.13);
+            gain.gain.setValueAtTime(0.06, now + idx * 0.13);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.16);
+            osc.connect(gain); gain.connect(this.ctx.destination);
+            osc.start(now + idx * 0.13); osc.stop(now + idx * 0.13 + 0.17);
+          });
         }
       }
     };
@@ -586,6 +684,7 @@
         }
       });
       if (leveledUp.length > 0) {
+        SoundFX.play('fanfare');
         showToast(`레벨 업! ${leveledUp.join(', ')}`, 'success');
         addLog(`[성장] ${leveledUp.join(', ')} 달성! (공격력 +5, 체력 +15)`);
       }
@@ -1420,7 +1519,7 @@
           }
           grantSquadExp(sq, 35);
           refillMissions();
-          SoundFX.play('coin');
+          SoundFX.play('fanfare');
           addLog(`[전투 승리] ${title} 격파! 보상 +${fmt(reward)} G`);
         } else {
           addLog(`[전투 후퇴] ${title}에게 밀려 후퇴했습니다.`);
@@ -1512,6 +1611,7 @@
     };
 
     function triggerVictory() {
+      SoundFX.play('fanfare');
       state.victory = true;
       const { combatEarned, tradeEarned, missionEarned } = state.stats;
       let endingTitle = '엔딩: 자유의 유랑 영웅';
@@ -2233,6 +2333,8 @@
 
     document.getElementById('btn-sound').addEventListener('click', () => {
       SoundFX.muted = !SoundFX.muted;
+      if (SoundFX.muted) SoundFX.stopBgm();
+      else SoundFX.init();
       document.getElementById('btn-sound').innerHTML = `<i data-lucide="${SoundFX.muted ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>`;
       if (window.lucide) lucide.createIcons();
     });
