@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>크라운 디폴트 (Crown Default) — 빚 갚는 용병단 시뮬레이션</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #14110f;
+      color: #f3ead8;
+    }
+    .parchment-panel {
+      background: linear-gradient(180deg, #241e19 0%, #1b1612 100%);
+      border: 1px solid #4a3c2c;
+      box-shadow: inset 0 1px 0 rgba(255, 224, 160, 0.08);
+    }
+    .retro-btn {
+      transition: all 0.15s ease;
+    }
+    .retro-btn:active {
+      transform: translateY(1px);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #1a1512;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #4a3c2c;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top HUD -->
+  <header class="parchment-panel border-b border-[#5c4934] px-3 py-2.5 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Title & Date -->
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded bg-[#8b5e2b]/30 border border-[#c79a52] flex items-center justify-center text-[#f4c978]">
+            <i data-lucide="crown" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-[#f6d992] leading-tight">크라운 디폴트</h1>
+            <p class="text-[11px] text-[#a99882]">아르카나 용병단 채무 상환기</p>
+          </div>
+        </div>
+        <div class="h-7 w-px bg-[#4a3c2c] hidden sm:block"></div>
+        <div class="bg-[#120f0c] border border-[#4a3c2c] rounded px-2.5 py-1 flex items-center gap-2">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-[#d9a75c]"></i>
+          <span id="hud-date" class="text-xs sm:text-sm font-bold text-[#f3ead8] tabular-nums">1년 1월 1일 06:00</span>
+        </div>
+      </div>
+
+      <!-- Time Controls -->
+      <div class="flex items-center gap-1 bg-[#120f0c] border border-[#4a3c2c] rounded p-1">
+        <button id="btn-pause" class="retro-btn px-2 py-1 rounded text-xs font-bold flex items-center gap-1" title="일시정지">
+          <i data-lucide="pause" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">정지</span>
+        </button>
+        <button id="btn-speed-1" class="retro-btn px-2 py-1 rounded text-xs font-bold">1x</button>
+        <button id="btn-speed-2" class="retro-btn px-2 py-1 rounded text-xs font-bold">2x</button>
+        <button id="btn-speed-4" class="retro-btn px-2 py-1 rounded text-xs font-bold">4x</button>
+      </div>
+
+      <!-- Finance & Actions -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div class="bg-[#120f0c] border border-[#5c4934] rounded px-2.5 py-1 flex items-center gap-1.5">
+          <i data-lucide="coins" class="w-4 h-4 text-[#fbbf24]"></i>
+          <span class="text-[11px] text-[#a99882]">소지금</span>
+          <span id="hud-gold" class="text-xs sm:text-sm font-extrabold text-[#fbbf24] tabular-nums">25,000 G</span>
+        </div>
+        <div class="bg-[#2a1414] border border-[#7f2d2d] rounded px-2.5 py-1 flex items-center gap-1.5">
+          <i data-lucide="scroll-text" class="w-4 h-4 text-[#f87171]"></i>
+          <span class="text-[11px] text-[#fca5a5]">남은 빚</span>
+          <span id="hud-debt" class="text-xs sm:text-sm font-extrabold text-[#f87171] tabular-nums">10,000,000 G</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="btn-sound" class="retro-btn p-1.5 rounded bg-[#26201a] border border-[#4a3c2c] text-[#d9c7ae] hover:text-white" title="효과음 켜기/끄기">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-help" class="retro-btn p-1.5 rounded bg-[#26201a] border border-[#4a3c2c] text-[#d9c7ae] hover:text-white" title="게임 가이드">
+            <i data-lucide="help-circle" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-reset" class="retro-btn p-1.5 rounded bg-[#26201a] border border-[#4a3c2c] text-[#d9c7ae] hover:text-[#f87171]" title="새 게임">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Debt Progress Bar -->
+    <div class="max-w-7xl mx-auto mt-2 flex items-center gap-3">
+      <span class="text-[11px] text-[#b9a892] whitespace-nowrap">상환 진척도 (<span id="hud-next-collect">다음 수금: 7일</span>)</span>
+      <div class="flex-1 h-2 bg-[#100d0b] rounded-full overflow-hidden border border-[#3d3124]">
+        <div id="hud-debt-bar" class="h-full bg-gradient-to-r from-[#b88b4a] to-[#facc15] transition-all duration-300" style="width: 0%;"></div>
+      </div>
+      <span id="hud-debt-pct" class="text-[11px] font-bold text-[#f6d992] tabular-nums w-12 text-right">0.0%</span>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 grid grid-cols-1 lg:grid-cols-12 gap-3">
+    <!-- Left Column: Continent Map & Squad Strip (7 cols) -->
+    <section class="lg:col-span-7 flex flex-col gap-3">
+      <!-- Map Card -->
+      <div class="parchment-panel rounded-lg p-3 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="map" class="w-4 h-4 text-[#d9a75c]"></i>
+            <h2 class="text-sm font-bold text-[#f6d992]">아르카나 대륙 지도</h2>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-[#b9a892]">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#38bdf8] inline-block"></span>아군 도시</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-[#ef4444] inline-block"></span>반란군 점령</span>
+            <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-[#2dd4bf] inline-block"></span>비공정 항로</span>
+          </div>
+        </div>
+        <div class="relative">
+          <div id="map-container" class="w-full h-72 sm:h-[420px] bg-[#0f1722] rounded border border-[#4a3c2c] overflow-auto cursor-grab active:cursor-grabbing">
+            <canvas id="world-canvas" width="920" height="518" class="block cursor-pointer" style="width:920px;height:518px;"></canvas>
+          </div>
+          <div id="map-hint" class="mt-1.5 flex items-center justify-between text-[11px] text-[#b9a892]">
+            <span>지도를 드래그하거나 스크롤해 대륙을 살펴보고, 도시를 클릭해 이동하세요.</span>
+            <button id="btn-center-map" class="px-2 py-0.5 rounded bg-[#26201a] border border-[#4a3c2c] text-[#f6d992] hover:border-[#b88b4a]">선택 부대 위치로</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Squad Selector Strip -->
+      <div class="parchment-panel rounded-lg p-3">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-xs font-bold text-[#d9a75c] uppercase tracking-wider flex items-center gap-1.5">
+            <i data-lucide="users" class="w-3.5 h-3.5"></i> 보유 부대 현황 (클릭하여 선택)
+          </h3>
+          <span class="text-[11px] text-[#a99882]">각 부대는 독립적으로 이동·교역·전투합니다</span>
+        </div>
+        <div id="squad-list" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- Event Log -->
+      <div class="parchment-panel rounded-lg p-3">
+        <h3 class="text-xs font-bold text-[#d9a75c] mb-1.5 flex items-center gap-1.5">
+          <i data-lucide="terminal" class="w-3.5 h-3.5"></i> 원정 일지
+        </h3>
+        <div id="game-log" class="h-28 overflow-y-auto text-xs space-y-1 pr-1 font-normal"></div>
+      </div>
+    </section>
+
+    <!-- Right Column: Action Panel (5 cols) -->
+    <section class="lg:col-span-5 parchment-panel rounded-lg p-3 flex flex-col min-h-[540px]">
+      <!-- Selected Context Header -->
+      <div id="context-header" class="border-b border-[#4a3c2c] pb-2.5 mb-2.5 flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="city-badge" class="px-2 py-0.5 text-[10px] font-bold rounded bg-[#1e3a5f] text-[#93c5fd]">자유도시</span>
+            <h2 id="city-name" class="text-base font-extrabold text-[#f6d992]">벨몬트</h2>
+          </div>
+          <p id="city-desc" class="text-xs text-[#b9a892] mt-0.5">남서부의 평화로운 상업항. 해염과 직물이 저렴합니다.</p>
+        </div>
+        <button id="btn-move-here" class="retro-btn px-3 py-1.5 rounded bg-[#8b5e2b] hover:bg-[#a67236] text-white text-xs font-bold whitespace-nowrap flex items-center gap-1">
+          <i data-lucide="navigation" class="w-3.5 h-3.5"></i> 여기로 이동
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="grid grid-cols-5 gap-1 bg-[#120f0c] p-1 rounded border border-[#3d3124] mb-3">
+        <button data-tab="overview" class="tab-btn py-1.5 rounded text-xs font-bold text-center">거점</button>
+        <button data-tab="trade" class="tab-btn py-1.5 rounded text-xs font-bold text-center">교역소</button>
+        <button data-tab="missions" class="tab-btn py-1.5 rounded text-xs font-bold text-center">게시판</button>
+        <button data-tab="guild" class="tab-btn py-1.5 rounded text-xs font-bold text-center">고용/장비</button>
+        <button data-tab="formation" class="tab-btn py-1.5 rounded text-xs font-bold text-center">대열/화물</button>
+      </div>
+
+      <!-- Tab Content -->
+      <div id="tab-content" class="flex-1 overflow-y-auto pr-1 space-y-3"></div>
+    </section>
+  </main>
+
+  <!-- Collector / Battle / Ending / Guide Modal -->
+  <div id="modal-overlay" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div id="modal-box" class="parchment-panel border-2 border-[#b88b4a] rounded-xl max-w-lg w-full p-5 shadow-2xl">
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // ==================== ASSETS (Inline Portraits) ====================
+    const PORTRAITS = {
+      kyle: "images/kyle.jpg",
+      vera: "images/vera.jpg",
+      serina: "images/serina.jpg",
+      collector: "images/collector.jpg",
+      worldMap: "images/world_map.jpg",
+      battleBg: "images/battle_arena.jpg"
+    };
+
+    const battleBgImg = new Image();
+    battleBgImg.src = PORTRAITS.battleBg;
+
+    const mapImg = new Image();
+    mapImg.onload = () => { if (typeof renderMap === 'function') renderMap(); };
+    mapImg.src = PORTRAITS.worldMap;
+
+    // ==================== AUDIO ENGINE (Web Audio API) ====================
+    const SoundFX = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      play(type) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        if (type === 'click') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(300, now + 0.05);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now); osc.stop(now + 0.06);
+        } else if (type === 'coin') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.setValueAtTime(1318, now + 0.06);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now); osc.stop(now + 0.23);
+        } else if (type === 'battle') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(60, now + 0.18);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+          osc.start(now); osc.stop(now + 0.21);
+        } else if (type === 'alert') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(330, now + 0.12);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.start(now); osc.stop(now + 0.3);
+        }
+      }
+    };
+
+    // ==================== WORLD & GAME DATA ====================
+    const GOODS = [
+      { id: 'salt', name: '해염', basePrice: 120 },
+      { id: 'fabric', name: '직물', basePrice: 180 },
+      { id: 'iron', name: '철광석', basePrice: 260 },
+      { id: 'wine', name: '장미와인', basePrice: 340 },
+      { id: 'parts', name: '기계부품', basePrice: 520 },
+      { id: 'crystal', name: '마도수정', basePrice: 780 },
+      { id: 'fur', name: '설원모피', basePrice: 440 },
+      { id: 'compass', name: '나침반', basePrice: 610 }
+    ];
+
+    const CITIES = [
+      {
+        id: 'belmont', name: '벨몬트', region: '서남부 상업항', x: 0.17, y: 0.85,
+        hasAirport: true, occupied: false, enemyPower: 0,
+        desc: '가문의 시작점. 해염과 직물이 싸며, 치안이 안정적입니다.',
+        neighbors: ['graystone', 'rosegarden', 'mistfall'],
+        priceMod: { salt: 0.65, fabric: 0.7, iron: 1.15, wine: 1.1, parts: 1.25, crystal: 1.35, fur: 1.3, compass: 1.2 }
+      },
+      {
+        id: 'mistfall', name: '미스트폴', region: '서해안 망루', x: 0.10, y: 0.65,
+        hasAirport: false, occupied: false, enemyPower: 0,
+        desc: '안개 낀 서쪽 해안의 전초기지. 건어물과 해염이 거래됩니다.',
+        neighbors: ['belmont', 'westhaven'],
+        priceMod: { salt: 0.75, fabric: 0.9, iron: 1.1, wine: 1.15, parts: 1.2, crystal: 1.2, fur: 1.25, compass: 0.85 }
+      },
+      {
+        id: 'westhaven', name: '웨스트헤이븐', region: '서부 무역항', x: 0.19, y: 0.48,
+        hasAirport: false, occupied: false, enemyPower: 0,
+        desc: '범선이 드나드는 서부 항구. 가끔 암시장 밀수업자가 나타납니다.',
+        neighbors: ['mistfall', 'graystone', 'frostcrown'],
+        priceMod: { salt: 0.8, fabric: 0.75, iron: 1.05, wine: 0.95, parts: 1.1, crystal: 1.2, fur: 1.1, compass: 0.75 }
+      },
+      {
+        id: 'frostcrown', name: '프로스트크라운', region: '북서부 대성채', x: 0.18, y: 0.20,
+        hasAirport: true, occupied: true, enemyPower: 170,
+        desc: '숲에 둘러싸인 북서쪽 대성채. 해방 시 옛 기사단이 합류할 수 있습니다.',
+        neighbors: ['westhaven', 'ironport'],
+        priceMod: { salt: 1.25, fabric: 1.15, iron: 0.9, wine: 1.2, parts: 1.05, crystal: 1.1, fur: 0.7, compass: 1.1 }
+      },
+      {
+        id: 'graystone', name: '그레이스톤', region: '서부 광산지대', x: 0.26, y: 0.65,
+        hasAirport: false, occupied: false, enemyPower: 0,
+        desc: '풍부한 철광산이 있는 탄광 도시. 광석 값이 매우 저렴합니다.',
+        neighbors: ['belmont', 'westhaven', 'rosegarden', 'ironport'],
+        priceMod: { salt: 1.15, fabric: 1.05, iron: 0.6, wine: 1.2, parts: 0.9, crystal: 1.1, fur: 1.15, compass: 1.1 }
+      },
+      {
+        id: 'rosegarden', name: '로즈가든', region: '남부 문화도시', x: 0.36, y: 0.81,
+        hasAirport: true, occupied: false, enemyPower: 0,
+        desc: '화려한 극장과 포도밭의 도시. 유랑단 공연 수익이 1.5배 높습니다.',
+        neighbors: ['belmont', 'graystone', 'silverlake', 'sunsetbay'],
+        performBonus: 1.5,
+        priceMod: { salt: 1.2, fabric: 0.85, iron: 1.2, wine: 0.6, parts: 1.15, crystal: 1.25, fur: 1.25, compass: 1.1 }
+      },
+      {
+        id: 'ironport', name: '아이언포트', region: '중부 공업요새', x: 0.39, y: 0.25,
+        hasAirport: true, occupied: false, enemyPower: 0,
+        desc: '증기기관의 중심지. 전차와 비공정을 구입할 수 있는 요새입니다.',
+        neighbors: ['frostcrown', 'graystone', 'silverlake', 'highland'],
+        hasFactory: true,
+        priceMod: { salt: 1.25, fabric: 1.1, iron: 0.85, wine: 1.15, parts: 0.65, crystal: 1.05, fur: 1.1, compass: 0.85 }
+      },
+      {
+        id: 'silverlake', name: '실버레이크', region: '중앙 호수도시', x: 0.50, y: 0.42,
+        hasAirport: true, occupied: true, enemyPower: 140,
+        desc: '수정 광맥이 흐르는 교역 요충지. 고대 공방의 전설이 전해집니다.',
+        neighbors: ['rosegarden', 'ironport', 'highland', 'dragonpass'],
+        priceMod: { salt: 1.25, fabric: 1.15, iron: 1.05, wine: 1.0, parts: 1.05, crystal: 0.65, fur: 1.0, compass: 0.95 }
+      },
+      {
+        id: 'highland', name: '하이랜드', region: '북부 산악요새', x: 0.58, y: 0.25,
+        hasAirport: false, occupied: true, enemyPower: 220,
+        desc: '험준한 설산 요새. 정예 반란군이 주둔해 있어 토벌 보상이 큽니다.',
+        neighbors: ['ironport', 'silverlake', 'northwind'],
+        priceMod: { salt: 1.4, fabric: 1.25, iron: 1.0, wine: 1.35, parts: 1.2, crystal: 0.95, fur: 0.6, compass: 1.15 }
+      },
+      {
+        id: 'northwind', name: '노스윈드', region: '북동부 항구', x: 0.78, y: 0.20,
+        hasAirport: true, occupied: true, enemyPower: 190,
+        desc: '항해용 나침반의 산지. 항공로를 열면 엄청난 교역 거점이 됩니다.',
+        neighbors: ['highland', 'skywatch', 'citadel'],
+        priceMod: { salt: 1.35, fabric: 1.3, iron: 1.2, wine: 1.4, parts: 1.15, crystal: 1.1, fur: 0.8, compass: 0.6 }
+      },
+      {
+        id: 'skywatch', name: '스카이워치', region: '동북단 천공요새', x: 0.87, y: 0.19,
+        hasAirport: false, occupied: true, enemyPower: 340,
+        desc: '대륙 최강의 반란군 정예가 지키는 요새. 제국 채무 탕감 증서가 숨겨져 있습니다.',
+        neighbors: ['northwind', 'citadel'],
+        priceMod: { salt: 1.45, fabric: 1.4, iron: 1.25, wine: 1.45, parts: 1.3, crystal: 1.35, fur: 1.2, compass: 0.95 }
+      },
+      {
+        id: 'dragonpass', name: '드래곤패스', region: '남동 산악관문', x: 0.70, y: 0.67,
+        hasAirport: false, occupied: true, enemyPower: 265,
+        desc: '수도 크라운시타델로 통하는 산악 요새 관문입니다.',
+        neighbors: ['silverlake', 'sunsetbay', 'citadel'],
+        priceMod: { salt: 1.35, fabric: 1.3, iron: 1.15, wine: 1.3, parts: 1.25, crystal: 1.2, fur: 1.2, compass: 1.2 }
+      },
+      {
+        id: 'sunsetbay', name: '선셋베이', region: '남동 해적항구', x: 0.81, y: 0.86,
+        hasAirport: true, occupied: true, enemyPower: 245,
+        desc: '해적 연합이 점거한 남동부 항구. 탈환 시 막대한 보물 창고가 열립니다.',
+        neighbors: ['rosegarden', 'dragonpass', 'citadel'],
+        priceMod: { salt: 0.85, fabric: 1.25, iron: 1.3, wine: 1.35, parts: 1.3, crystal: 1.35, fur: 1.4, compass: 0.7 }
+      },
+      {
+        id: 'citadel', name: '크라운시타델', region: '제국 수도', x: 0.83, y: 0.53,
+        hasAirport: true, occupied: true, enemyPower: 310,
+        desc: '대륙 최고 부유층이 모인 수도. 모든 사치품이 최고가에 팔립니다.',
+        neighbors: ['northwind', 'skywatch', 'dragonpass', 'sunsetbay'],
+        priceMod: { salt: 1.5, fabric: 1.45, iron: 1.3, wine: 1.5, parts: 1.4, crystal: 1.5, fur: 1.55, compass: 1.45 }
+      }
+    ];
+
+    const HIRE_POOL = [
+      { type: 'soldier', name: '용병 보병', cost: 1200, atk: 24, hp: 110, role: '전투', desc: '균형 잡힌 전열 보병' },
+      { type: 'musket', name: '강선 총병', cost: 2400, atk: 42, hp: 85, role: '원거리', desc: '강력한 사격 화력' },
+      { type: 'merchant', name: '숙련 상인', cost: 1600, atk: 8, hp: 70, role: '교역', desc: '부대 적재량 +15, 흥정 +5%' },
+      { type: 'dancer', name: '무희/악사', cost: 1800, atk: 10, hp: 75, role: '공연', desc: '도시 공연 시 수익 +650G' }
+    ];
+
+    const VEHICLE_TYPES = [
+      { id: 'wagon', name: '기본 마차', cost: 0, speed: 1.0, air: false, powerBonus: 0, desc: '기본 육로 이동' },
+      { id: 'tank', name: '증기 전차', cost: 14000, speed: 1.25, air: false, powerBonus: 70, desc: '육로 전투력 +70, 이동속도 +25%' },
+      { id: 'airship', name: '증기 비공정', cost: 32000, speed: 2.0, air: true, powerBonus: 40, desc: '공항 도시 간 직항, 반란군 조우 회피!' }
+    ];
+
+    const WEAPONS = [
+      { id: 'w0', name: '기본 무장', cost: 0, atkBonus: 0 },
+      { id: 'w1', name: '강선 카빈총', cost: 2800, atkBonus: 14 },
+      { id: 'w2', name: '연발 라이플', cost: 7500, atkBonus: 32 },
+      { id: 'w3', name: '중기관총', cost: 18000, atkBonus: 60 }
+    ];
+
+    const ARMORS = [
+      { id: 'a0', name: '기본 복장', cost: 0, hpBonus: 0 },
+      { id: 'a1', name: '가죽 흉갑', cost: 2200, hpBonus: 35 },
+      { id: 'a2', name: '강철 플레이트', cost: 6500, hpBonus: 80 }
+    ];
+
+    // ==================== INITIAL STATE ====================
+    function createInitialState() {
+      const stock = {};
+      CITIES.forEach(c => {
+        stock[c.id] = {};
+        GOODS.forEach(g => {
+          stock[c.id][g.id] = Math.floor(25 + Math.random() * 25);
+        });
+      });
+
+      const occupiedMap = {};
+      CITIES.forEach(c => { occupiedMap[c.id] = c.occupied; });
+
+      return {
+        hour: 6,
+        day: 1,
+        month: 1,
+        year: 1,
+        speed: 1,
+        paused: true,
+        gold: 25000,
+        debt: 10000000,
+        initialDebt: 10000000,
+        stats: { combatEarned: 0, tradeEarned: 0, missionEarned: 0 },
+        events: { automatonFound: false, frostEvent: false, westEvent: false, sunsetEvent: false, skyEvent: false, trophies: 0 },
+        selectedCityId: 'belmont',
+        selectedSquadId: 'kyle',
+        activeTab: 'overview',
+        occupied: occupiedMap,
+        stock: stock,
+        gameOver: false,
+        victory: false,
+        activeMissions: [
+          { id: 'm1', type: 'delivery', title: '벨몬트 → 로즈가든 긴급 직물 수송', from: 'belmont', to: 'rosegarden', reward: 4500, bonus: 3500, deadlineDay: 5, accepted: false },
+          { id: 'm2', type: 'delivery', title: '그레이스톤 → 아이언포트 철광석 조달', from: 'graystone', to: 'ironport', reward: 6000, bonus: 4000, deadlineDay: 6, accepted: false },
+          { id: 'm3', type: 'combat', title: '실버레이크 반란군 수비대 토벌', target: 'silverlake', reward: 18000, accepted: false },
+          { id: 'm4', type: 'combat', title: '하이랜드 산악 요새 탈환 작전', target: 'highland', reward: 32000, accepted: false }
+        ],
+        squads: [
+          {
+            id: 'kyle', name: '에델바이스 용병단', leader: '카일', portrait: PORTRAITS.kyle,
+            cityId: 'belmont', targetCityId: null, progress: 0, totalTravelHours: 0, isAir: false,
+            vehicle: 'wagon', capacity: 30, cargo: {},
+            members: [
+              { id: 'u1', name: '카일 (단장)', type: 'leader', row: 0, atk: 34, hp: 140, maxHp: 140, lv: 1, exp: 0, weapon: 'w0', armor: 'a0' },
+              { id: 'u2', name: '용병 보병', type: 'soldier', row: 0, atk: 24, hp: 110, maxHp: 110, lv: 1, exp: 0, weapon: 'w0', armor: 'a0' },
+              { id: 'u3', name: '강선 총병', type: 'musket', row: 2, atk: 42, hp: 85, maxHp: 85, lv: 1, exp: 0, weapon: 'w0', armor: 'a0' }
+            ]
+          },
+          {
+            id: 'vera', name: '베라 무장상단', leader: '베라', portrait: PORTRAITS.vera,
+            cityId: 'belmont', targetCityId: null, progress: 0, totalTravelHours: 0, isAir: false,
+            vehicle: 'wagon', capacity: 60, cargo: {},
+            members: [
+              { id: 'u4', name: '베라 (상단장)', type: 'leader', row: 1, atk: 18, hp: 100, maxHp: 100, lv: 1, exp: 0, weapon: 'w0', armor: 'a0' },
+              { id: 'u5', name: '숙련 상인', type: 'merchant', row: 2, atk: 8, hp: 70, maxHp: 70, lv: 1, exp: 0, weapon: 'w0', armor: 'a0' },
+              { id: 'u6', name: '용병 보병', type: 'soldier', row: 0, atk: 24, hp: 110, maxHp: 110, lv: 1, exp: 0, weapon: 'w0', armor: 'a0' }
+            ]
+          },
+          {
+            id: 'serina', name: '세리나 유랑극단', leader: '세리나', portrait: PORTRAITS.serina,
+            cityId: 'rosegarden', targetCityId: null, progress: 0, totalTravelHours: 0, isAir: false,
+            vehicle: 'wagon', capacity: 25, cargo: {},
+            members: [
+              { id: 'u7', name: '세리나 (단장)', type: 'leader', row: 1, atk: 16, hp: 95, maxHp: 95, lv: 1, exp: 0, weapon: 'w0', armor: 'a0' },
+              { id: 'u8', name: '무희/악사', type: 'dancer', row: 2, atk: 10, hp: 75, maxHp: 75, lv: 1, exp: 0, weapon: 'w0', armor: 'a0' },
+              { id: 'u9', name: '무희/악사', type: 'dancer', row: 2, atk: 10, hp: 75, maxHp: 75, lv: 1, exp: 0, weapon: 'w0', armor: 'a0' }
+            ]
+          }
+        ],
+        logs: [
+          '1년 1월 1일: 가문의 빚 10,000,000 G를 갚기 위한 여정이 시작되었습니다.',
+          '팁: 상단 좌측의 [1x/2x] 버튼을 눌러 시간을 흐르게 하세요. 매월 7·14·21·28일 수금원이 방문합니다!'
+        ]
+      };
+    }
+
+    let state = loadState() || createInitialState();
+
+    function saveState() {
+      try {
+        localStorage.setItem('crown_default_save_v3', JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('crown_default_save_v3');
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // ==================== HELPERS ====================
+    const fmt = n => Math.floor(n).toLocaleString('ko-KR');
+
+    const MEMBER_SALARY = { leader: 0, soldier: 450, musket: 800, merchant: 550, dancer: 600 };
+    function getTotalMonthlySalary() {
+      return state.squads.reduce((sum, sq) =>
+        sum + sq.members.reduce((ms, m) => ms + (MEMBER_SALARY[m.type] || 0), 0), 0);
+    }
+    const getCity = id => CITIES.find(c => c.id === id);
+    const getSquad = id => state.squads.find(s => s.id === id);
+
+    function getSquadMaxCap(squad) {
+      const merchantCount = squad.members.filter(m => m.type === 'merchant').length;
+      return squad.capacity + merchantCount * 15;
+    }
+
+    function getSquadCargoCount(squad) {
+      return Object.values(squad.cargo).reduce((a, b) => a + b, 0);
+    }
+
+    function getMemberAtk(m) {
+      const w = WEAPONS.find(x => x.id === (m.weapon || 'w0')) || WEAPONS[0];
+      return m.atk + w.atkBonus;
+    }
+
+    function getMemberMaxHp(m) {
+      const a = ARMORS.find(x => x.id === (m.armor || 'a0')) || ARMORS[0];
+      return m.maxHp + a.hpBonus;
+    }
+
+    function getSquadPower(squad) {
+      const veh = VEHICLE_TYPES.find(v => v.id === squad.vehicle) || VEHICLE_TYPES[0];
+      const memberPower = squad.members.reduce((sum, m) => sum + (m.hp > 0 ? getMemberAtk(m) * (m.row === 0 ? 1.15 : 1.0) : 0), 0);
+      return Math.floor(memberPower + veh.powerBonus);
+    }
+
+    function grantSquadExp(sq, amount, filterFn = null) {
+      let leveledUp = [];
+      sq.members.forEach(m => {
+        if (filterFn && !filterFn(m)) return;
+        m.lv = m.lv || 1;
+        m.exp = (m.exp || 0) + amount;
+        while (m.exp >= 100) {
+          m.exp -= 100;
+          m.lv += 1;
+          m.atk += 5;
+          m.maxHp += 15;
+          m.hp = getMemberMaxHp(m);
+          leveledUp.push(`${m.name} Lv.${m.lv}`);
+        }
+      });
+      if (leveledUp.length > 0) {
+        showToast(`레벨 업! ${leveledUp.join(', ')}`, 'success');
+        addLog(`[성장] ${leveledUp.join(', ')} 달성! (공격력 +5, 체력 +15)`);
+      }
+    }
+
+    function generateRandomMission() {
+      const freeCities = CITIES.filter(c => !state.occupied[c.id]);
+      const occCities = CITIES.filter(c => state.occupied[c.id]);
+      const id = 'm_' + Date.now() + Math.floor(Math.random() * 1000);
+
+      if (occCities.length > 0 && Math.random() < 0.4) {
+        const target = occCities[Math.floor(Math.random() * occCities.length)];
+        return {
+          id,
+          type: 'combat',
+          title: `${target.name} 반란군 거점 탈환 의뢰`,
+          target: target.id,
+          reward: target.enemyPower * 110,
+          accepted: false
+        };
+      } else {
+        const from = freeCities[Math.floor(Math.random() * freeCities.length)];
+        let to = freeCities[Math.floor(Math.random() * freeCities.length)];
+        if (freeCities.length > 1) {
+          while (to.id === from.id) {
+            to = freeCities[Math.floor(Math.random() * freeCities.length)];
+          }
+        }
+        const dist = Math.hypot(to.x - from.x, to.y - from.y);
+        const reward = Math.round(3500 + dist * 9500);
+        const bonus = Math.round(reward * 0.65);
+        const deadline = ((state.day + 4) % 30) + 1;
+        return {
+          id,
+          type: 'delivery',
+          title: `${from.name} → ${to.name} 긴급 보급품 수송`,
+          from: from.id,
+          to: to.id,
+          reward,
+          bonus,
+          deadlineDay: deadline,
+          accepted: false
+        };
+      }
+    }
+
+    function refillMissions() {
+      state.activeMissions = state.activeMissions.filter(m => !m.completed);
+      while (state.activeMissions.length < 4) {
+        state.activeMissions.push(generateRandomMission());
+      }
+    }
+
+    function getCityPrice(cityId, goodId, isBuy) {
+      const city = getCity(cityId);
+      const good = GOODS.find(g => g.id === goodId);
+      const base = good.basePrice * (city.priceMod[goodId] || 1);
+      return Math.round(isBuy ? base : base * 0.92);
+    }
+
+    function addLog(msg) {
+      state.logs.unshift(msg);
+      if (state.logs.length > 40) state.logs.pop();
+      renderLogs();
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'success' ? 'bg-[#163826] border-[#22c55e] text-[#bbf7d0]'
+        : type === 'error' ? 'bg-[#3b1515] border-[#ef4444] text-[#fecaca]'
+        : 'bg-[#26201a] border-[#b88b4a] text-[#f6d992]';
+      el.className = `${colors} border px-3 py-2 rounded-lg shadow-lg text-xs font-bold transition-opacity duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    // ==================== GAME LOOP & TIME ====================
+    let tickTimer = null;
+
+    function startLoop() {
+      if (tickTimer) clearInterval(tickTimer);
+      tickTimer = setInterval(() => {
+        if (state.paused || state.gameOver || state.victory) return;
+        advanceHour();
+      }, 650);
+    }
+
+    function advanceHour() {
+      const steps = state.speed;
+      for (let i = 0; i < steps; i++) {
+        if (state.paused || state.gameOver || state.victory) break;
+        state.hour += 2;
+        if (state.hour >= 24) {
+          state.hour -= 24;
+          state.day += 1;
+          onNewDay();
+        }
+        updateSquadMovement();
+      }
+      saveState();
+      renderHUD();
+      renderMap();
+      renderSquads();
+      if (state.activeTab === 'overview' || state.activeTab === 'formation') {
+        renderTabContent();
+      }
+    }
+
+    function onNewDay() {
+      CITIES.forEach(c => {
+        GOODS.forEach(g => {
+          if (state.stock[c.id][g.id] < 45) {
+            state.stock[c.id][g.id] = Math.min(50, state.stock[c.id][g.id] + 3);
+          }
+        });
+      });
+
+      state.squads.forEach(sq => {
+        if (!sq.targetCityId && !state.occupied[sq.cityId]) {
+          sq.members.forEach(m => {
+            m.hp = Math.min(getMemberMaxHp(m), m.hp + 15);
+          });
+        }
+      });
+
+      if (state.day > 30) {
+        state.day = 1;
+        state.month += 1;
+        if (state.month > 12) {
+          state.month = 1;
+          state.year += 1;
+        }
+        // Monthly mercenary salary on the 1st of every month
+        const salary = getTotalMonthlySalary();
+        if (salary > 0) {
+          if (state.gold >= salary) {
+            state.gold -= salary;
+            showToast(`월초 부대 급료 ${fmt(salary)} G 지급`, 'info');
+            addLog(`[급료 지출] ${state.month}월 1일 용병단 유지비 ${fmt(salary)} G가 지급되었습니다.`);
+          } else {
+            const unpaid = salary - state.gold;
+            state.gold = 0;
+            state.debt += Math.round(unpaid * 1.5);
+            SoundFX.play('alert');
+            showToast(`급료 미지급! 부채 +${fmt(Math.round(unpaid * 1.5))} G 증가`, 'error');
+            addLog(`[급료 연체] 자금이 부족해 연체분과 이자가 부채에 합산되었습니다!`);
+          }
+        }
+        if (state.month === 3 || state.month === 9) {
+          state.paused = true;
+          setTimeout(showTournamentModal, 250);
+        }
+      }
+
+      if ([7, 14, 21, 28].includes(state.day)) {
+        state.paused = true;
+        SoundFX.play('alert');
+        showCollectorModal();
+      }
+    }
+
+    function updateSquadMovement() {
+      state.squads.forEach(sq => {
+        if (!sq.targetCityId) return;
+        const veh = VEHICLE_TYPES.find(v => v.id === sq.vehicle) || VEHICLE_TYPES[0];
+        sq.progress += 2 * veh.speed;
+
+        if (!sq.isAir && sq.progress > sq.totalTravelHours * 0.35 && sq.progress < sq.totalTravelHours * 0.7 && !sq.ambushed) {
+          sq.ambushed = true;
+          const destCity = getCity(sq.targetCityId);
+          const isDanger = state.occupied[destCity.id];
+          const chance = isDanger ? 0.55 : 0.25;
+          if (Math.random() < chance) {
+            state.paused = true;
+            const pwr = isDanger ? Math.floor(destCity.enemyPower * 0.55) : 65;
+            const enemyTitle = isDanger ? `${destCity.name} 가도의 반란군 척후대` : `${destCity.name} 외곽 가도 산적단`;
+            runAutoBattle(sq, pwr, enemyTitle, false, destCity.id);
+          }
+        }
+
+        if (sq.progress >= sq.totalTravelHours) {
+          const arrivedId = sq.targetCityId;
+          const arrivedCity = getCity(arrivedId);
+          sq.cityId = arrivedId;
+          sq.targetCityId = null;
+          sq.progress = 0;
+          sq.ambushed = false;
+          SoundFX.play('click');
+          addLog(`${sq.name}이(가) ${arrivedCity.name}에 도착했습니다.`);
+          if (arrivedId === 'silverlake' && !state.occupied['silverlake'] && (!state.events || !state.events.automatonFound)) {
+            state.events = state.events || { automatonFound: false, trophies: 0 };
+            state.events.automatonFound = true;
+            state.paused = true;
+            setTimeout(() => showSecretAutomatonModal(sq.id), 250);
+          }
+          if (arrivedId === 'westhaven' && (!state.events || !state.events.westEvent)) {
+            state.events = state.events || {};
+            state.events.westEvent = true;
+            state.paused = true;
+            setTimeout(() => showWestSmugglerModal(sq.id), 250);
+          }
+
+          state.activeMissions.forEach(m => {
+            if (m.accepted && m.type === 'delivery' && m.to === arrivedId) {
+              const onTime = state.day <= m.deadlineDay;
+              const pay = m.reward + (onTime ? m.bonus : 0);
+              state.gold += pay;
+              state.stats.missionEarned += pay;
+              m.accepted = false;
+              m.completed = true;
+              refillMissions();
+              SoundFX.play('coin');
+              showToast(`의뢰 완료! +${fmt(pay)} G${onTime ? ' (기한 보너스!)' : ''}`, 'success');
+              addLog(`[의뢰 완료] ${m.title}: ${fmt(pay)} G 획득!`);
+            }
+          });
+
+          if (state.occupied[arrivedId]) {
+            state.paused = true;
+            runAutoBattle(sq, arrivedCity.enemyPower, `${arrivedCity.name} 반란군 주둔지`, true, arrivedId);
+          }
+        }
+      });
+    }
+
+    // ==================== COMMANDS ====================
+    function moveSquadTo(squadId, targetId) {
+      const sq = getSquad(squadId);
+      if (!sq || sq.cityId === targetId || sq.targetCityId) {
+        showToast('이미 해당 도시에 있거나 이동 중입니다.', 'error');
+        return;
+      }
+      const fromCity = getCity(sq.cityId);
+      const toCity = getCity(targetId);
+      const veh = VEHICLE_TYPES.find(v => v.id === sq.vehicle) || VEHICLE_TYPES[0];
+
+      const isNeighbor = fromCity.neighbors.includes(targetId);
+      const canAir = veh.air && fromCity.hasAirport && toCity.hasAirport;
+
+      if (!isNeighbor && !canAir) {
+        showToast('인접한 도시로만 이동 가능합니다. (비공정 보유 시 공항 간 직항 가능)', 'error');
+        return;
+      }
+
+      const dist = Math.hypot(toCity.x - fromCity.x, toCity.y - fromCity.y);
+      sq.targetCityId = targetId;
+      sq.progress = 0;
+      sq.isAir = canAir && !isNeighbor ? true : canAir;
+      sq.totalTravelHours = Math.max(8, Math.round(dist * 34));
+      sq.ambushed = false;
+
+      if (state.paused) {
+        state.paused = false;
+      }
+      SoundFX.play('click');
+      addLog(`${sq.name}이(가) ${toCity.name}(으)로 ${sq.isAir ? '비공정 항로로' : '육로로'} 출발했습니다.`);
+      renderAll();
+    }
+
+    function buyGood(goodId, qty) {
+      const sq = getSquad(state.selectedSquadId);
+      if (sq.targetCityId) return showToast('이동 중에는 거래할 수 없습니다.', 'error');
+      const cityId = sq.cityId;
+      if (state.occupied[cityId]) return showToast('반란군 점령지에서는 상점이 닫혀 있습니다.', 'error');
+
+      const avail = state.stock[cityId][goodId];
+      const freeSpace = getSquadMaxCap(sq) - getSquadCargoCount(sq);
+      const actualQty = Math.min(qty, avail, freeSpace);
+      if (actualQty <= 0) return showToast('재고가 부족하거나 부대 적재량이 가득 찼습니다.', 'error');
+
+      const price = getCityPrice(cityId, goodId, true);
+      const totalCost = price * actualQty;
+      if (state.gold < totalCost) return showToast('소지금이 부족합니다.', 'error');
+
+      state.gold -= totalCost;
+      state.stock[cityId][goodId] -= actualQty;
+      sq.cargo[goodId] = (sq.cargo[goodId] || 0) + actualQty;
+      SoundFX.play('coin');
+      renderAll();
+    }
+
+    function sellGood(goodId, qty) {
+      const sq = getSquad(state.selectedSquadId);
+      if (sq.targetCityId) return showToast('이동 중에는 거래할 수 없습니다.', 'error');
+      const cityId = sq.cityId;
+      if (state.occupied[cityId]) return showToast('반란군 점령지에서는 상점이 닫혀 있습니다.', 'error');
+
+      const owned = sq.cargo[goodId] || 0;
+      const actualQty = Math.min(qty, owned);
+      if (actualQty <= 0) return;
+
+      const merchantBonus = 1 + sq.members.filter(m => m.type === 'merchant').length * 0.05;
+      const price = Math.round(getCityPrice(cityId, goodId, false) * merchantBonus);
+      const revenue = price * actualQty;
+
+      state.gold += revenue;
+      state.stats.tradeEarned += revenue;
+      grantSquadExp(sq, 12, m => m.type === 'merchant' || m.type === 'leader');
+      sq.cargo[goodId] -= actualQty;
+      if (sq.cargo[goodId] <= 0) delete sq.cargo[goodId];
+      SoundFX.play('coin');
+      showToast(`+${fmt(revenue)} G 판매 수익!`, 'success');
+      renderAll();
+    }
+
+    function performShow() {
+      const sq = getSquad(state.selectedSquadId);
+      if (sq.targetCityId) return showToast('이동 중에는 공연할 수 없습니다.', 'error');
+      const city = getCity(sq.cityId);
+      if (state.occupied[city.id]) return showToast('점령지에서는 공연할 수 없습니다.', 'error');
+
+      const dancers = sq.members.filter(m => m.type === 'dancer').length;
+      if (dancers === 0) return showToast('부대에 무희/악사가 있어야 공연할 수 있습니다.', 'error');
+
+      const bonus = city.performBonus || 1.0;
+      const earn = Math.round((700 + dancers * 650) * bonus);
+      state.gold += earn;
+      state.stats.missionEarned += earn;
+      grantSquadExp(sq, 18, m => m.type === 'dancer' || m.type === 'leader');
+      state.hour += 4;
+      if (state.hour >= 24) { state.hour -= 24; state.day += 1; }
+      SoundFX.play('coin');
+      showToast(`${city.name} 광장 공연 성공! +${fmt(earn)} G`, 'success');
+      addLog(`${sq.name}이(가) ${city.name}에서 공연하여 ${fmt(earn)} G를 벌었습니다.`);
+      renderAll();
+    }
+
+    function hireMember(poolIdx) {
+      const sq = getSquad(state.selectedSquadId);
+      if (sq.targetCityId || state.occupied[sq.cityId]) return showToast('해방된 도시 체재 중에만 고용할 수 있습니다.', 'error');
+      if (sq.members.length >= 6) return showToast('부대 정원(최대 6명)이 가득 찼습니다.', 'error');
+      const tpl = HIRE_POOL[poolIdx];
+      if (state.gold < tpl.cost) return showToast('소지금이 부족합니다.', 'error');
+
+      state.gold -= tpl.cost;
+      sq.members.push({
+        id: 'u_' + Date.now() + Math.random(),
+        name: tpl.name,
+        type: tpl.type,
+        row: tpl.type === 'soldier' ? 0 : 2,
+        atk: tpl.atk,
+        hp: tpl.hp,
+        maxHp: tpl.hp,
+        lv: 1,
+        exp: 0,
+        weapon: 'w0',
+        armor: 'a0'
+      });
+      SoundFX.play('coin');
+      showToast(`${tpl.name}을(를) 고용했습니다!`, 'success');
+      renderAll();
+    }
+
+    function buyVehicle(vehId) {
+      const sq = getSquad(state.selectedSquadId);
+      if (sq.targetCityId || !getCity(sq.cityId).hasFactory) return showToast('아이언포트 공업요새에서만 구매할 수 있습니다.', 'error');
+      const veh = VEHICLE_TYPES.find(v => v.id === vehId);
+      if (sq.vehicle === vehId) return showToast('이미 보유 중인 장비입니다.', 'error');
+      if (state.gold < veh.cost) return showToast('소지금이 부족합니다.', 'error');
+
+      state.gold -= veh.cost;
+      sq.vehicle = vehId;
+      SoundFX.play('coin');
+      showToast(`${veh.name} 장착 완료!`, 'success');
+      renderAll();
+    }
+
+    function cycleMemberRow(memberId) {
+      const sq = getSquad(state.selectedSquadId);
+      const m = sq.members.find(x => x.id === memberId);
+      if (!m) return;
+      m.row = (m.row + 1) % 3;
+      SoundFX.play('click');
+      renderTabContent();
+    }
+
+    window.equipGear = function(memberId, kind, gearId) {
+      const sq = getSquad(state.selectedSquadId);
+      if (sq.targetCityId || state.occupied[sq.cityId]) return showToast('해방된 도시 체재 중에만 장비를 구입할 수 있습니다.', 'error');
+      const m = sq.members.find(x => x.id === memberId);
+      if (!m) return;
+      const list = kind === 'weapon' ? WEAPONS : ARMORS;
+      const item = list.find(x => x.id === gearId);
+      if (!item) return;
+      if ((kind === 'weapon' ? m.weapon : m.armor) === gearId) return;
+      if (state.gold < item.cost) return showToast('소지금이 부족합니다.', 'error');
+      state.gold -= item.cost;
+      if (kind === 'weapon') m.weapon = gearId;
+      else {
+        m.armor = gearId;
+        m.hp = getMemberMaxHp(m);
+      }
+      SoundFX.play('coin');
+      showToast(`${m.name}에게 ${item.name} 장착!`, 'success');
+      renderAll();
+    };
+
+    window.refreshMissionsCmd = function() {
+      state.activeMissions = state.activeMissions.filter(m => m.accepted);
+      while (state.activeMissions.length < 4) {
+        state.activeMissions.push(generateRandomMission());
+      }
+      SoundFX.play('click');
+      showToast('게시판 의뢰가 새로 갱신되었습니다.', 'info');
+      renderTabContent();
+    };
+
+    function acceptMission(mId) {
+      const m = state.activeMissions.find(x => x.id === mId);
+      if (!m || m.accepted) return;
+      m.accepted = true;
+      SoundFX.play('click');
+      showToast('의뢰를 수락했습니다!', 'success');
+      addLog(`[의뢰 수락] ${m.title}`);
+      renderTabContent();
+    }
+
+    // ==================== AUTO-BATTLE SYSTEM (RETRO TACTICAL SPRITE SCENE) ====================
+    let battleInterval = null;
+    let battleAnimRaf = null;
+
+    window.patrolSkirmish = function() {
+      const sq = getSquad(state.selectedSquadId);
+      if (sq.targetCityId) return showToast('이동 중에는 순찰할 수 없습니다.', 'error');
+      const city = getCity(sq.cityId);
+      state.paused = true;
+      runAutoBattle(sq, 75, `${city.name} 외곽 치안 토벌전`, false, city.id);
+    };
+
+    function drawRetroUnitSprite(ctx, x, y, facingRight, unitType, hpRatio, hurtFlash, shootFlash) {
+      ctx.save();
+      ctx.translate(x, y);
+      if (hpRatio <= 0) ctx.globalAlpha = 0.22;
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+      ctx.beginPath();
+      ctx.ellipse(0, 14, 13, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const dir = facingRight ? 1 : -1;
+      ctx.scale(dir, 1);
+
+      let coat = '#dc2626';
+      let cape = '#f8fafc';
+      let helm = '#eab308';
+      if (unitType === 'enemy') { coat = '#78716c'; cape = '#a8a29e'; helm = '#facc15'; }
+      else if (unitType === 'leader') { coat = '#1e40af'; cape = '#facc15'; helm = '#fbbf24'; }
+      else if (unitType === 'soldier') { coat = '#15803d'; cape = '#e2e8f0'; helm = '#94a3b8'; }
+      else if (unitType === 'musket') { coat = '#0f766e'; cape = '#f1f5f9'; helm = '#475569'; }
+      else if (unitType === 'merchant') { coat = '#047857'; cape = '#fde047'; helm = '#92400e'; }
+      else if (unitType === 'dancer') { coat = '#be185d'; cape = '#fbcfe8'; helm = '#f472b6'; }
+
+      const isHurt = hurtFlash > 0;
+      if (isHurt) {
+        coat = '#ffffff';
+        cape = '#ffffff';
+        helm = '#ffffff';
+      }
+
+      // Boots
+      ctx.fillStyle = isHurt ? '#ffffff' : '#1c1917';
+      ctx.beginPath(); ctx.ellipse(-5, 11, 4, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(5, 11, 4, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Cape / Backpack
+      ctx.fillStyle = cape;
+      ctx.beginPath();
+      ctx.roundRect(-11, -4, 10, 12, 3);
+      ctx.fill();
+      ctx.strokeStyle = '#14110f'; ctx.lineWidth = 1.2; ctx.stroke();
+
+      // Chunky SD Torso
+      ctx.fillStyle = coat;
+      ctx.beginPath();
+      ctx.roundRect(-7, -5, 15, 13, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Chibi Head & Helmet/Cap
+      ctx.fillStyle = isHurt ? '#ffffff' : '#fde68a';
+      ctx.beginPath(); ctx.arc(1, -10, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = helm;
+      ctx.beginPath();
+      ctx.arc(0, -13, 7, Math.PI, 0);
+      ctx.lineTo(8, -12);
+      ctx.lineTo(-8, -12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Rifle / Weapon held forward
+      ctx.fillStyle = isHurt ? '#ffffff' : '#78350f';
+      ctx.fillRect(0, 0, 12, 3.5);
+      ctx.fillStyle = isHurt ? '#ffffff' : '#e2e8f0';
+      ctx.fillRect(10, -0.5, 11, 2.5);
+
+      // Muzzle flash star when shooting
+      if (shootFlash > 0) {
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(23, 0.5, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(23, 0.5, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawRetroTankSprite(ctx, x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(-18, 4, 36, 8);
+      ctx.fillStyle = '#4b5563';
+      for (let i = -14; i <= 12; i += 7) ctx.fillRect(i, 6, 4, 4);
+      ctx.fillStyle = '#6b7280';
+      ctx.fillRect(-15, -6, 30, 11);
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-15, -6, 30, 11);
+      ctx.fillStyle = '#9ca3af';
+      ctx.fillRect(-8, -13, 16, 8);
+      ctx.fillStyle = '#d1d5db';
+      ctx.fillRect(-24, -10, 16, 3);
+      ctx.restore();
+    }
+
+    function runAutoBattle(sq, enemyPower, title, isSiege, cityId) {
+      if (battleInterval) clearInterval(battleInterval);
+      if (battleAnimRaf) cancelAnimationFrame(battleAnimRaf);
+      SoundFX.play('battle');
+
+      const enemyCount = Math.min(6, Math.max(4, Math.round(enemyPower / 42)));
+      const eachHp = Math.max(70, Math.round((enemyPower * 1.6) / enemyCount));
+      const eachAtk = Math.max(14, Math.round((enemyPower * 0.9) / enemyCount));
+      const enemies = Array.from({ length: enemyCount }, (_, i) => ({
+        id: 'e' + i,
+        name: i < 2 ? '반란 보병' : '반란 총병',
+        row: i < Math.ceil(enemyCount / 2) ? 0 : 2,
+        hp: eachHp,
+        maxHp: eachHp,
+        atk: eachAtk,
+        hurt: 0,
+        shoot: 0
+      }));
+
+      const allies = sq.members.map(m => ({ ...m, atk: getMemberAtk(m), maxHp: getMemberMaxHp(m), hurt: 0, shoot: 0 }));
+      const veh = VEHICLE_TYPES.find(v => v.id === sq.vehicle) || VEHICLE_TYPES[0];
+      const particles = [];
+      const projectiles = [];
+      const floatTexts = [];
+      let round = 0;
+      let finished = false;
+      let shakeFrames = 0;
+
+      showModal(`
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-red-900/80 text-red-200 border border-red-600/50">${isSiege ? '거점 공성전' : '가도 조우전'}</span>
+              <h3 class="text-sm sm:text-base font-extrabold text-[#f6d992] mt-1">${title}</h3>
+            </div>
+            <div class="text-right text-[11px] text-[#b9a892]">
+              <div>아군 전력 <strong class="text-sky-300">${getSquadPower(sq)}</strong></div>
+              <div>적군 전력 <strong class="text-red-400">${enemyPower}</strong></div>
+            </div>
+          </div>
+
+          <div class="relative rounded-lg overflow-hidden border-2 border-[#7c5f3b] shadow-inner bg-[#1b2418]">
+            <canvas id="battle-canvas" width="480" height="270" class="w-full h-auto block"></canvas>
+          </div>
+
+          <div id="battle-status-bar" class="text-xs text-center font-bold text-[#f6d992] bg-[#120f0c] border border-[#4a3c2c] rounded py-2">
+            전투 개시! 양 진영이 결투장에서 대열을 갖추고 사격합니다!
+          </div>
+
+          <div id="battle-actions" class="flex gap-2">
+            <button id="btn-battle-skip" class="flex-1 py-2 rounded bg-[#26201a] border border-[#b88b4a] text-[#f6d992] font-bold text-xs hover:bg-[#33271b]">전투 결과 즉시 보기</button>
+          </div>
+        </div>
+      `);
+
+      const canvas = document.getElementById('battle-canvas');
+      const ctx = canvas.getContext('2d');
+
+      function getUnitPos(list, idx, isEnemy) {
+        const u = list[idx];
+        const sameRow = list.filter(x => x.row === u.row);
+        const rIdx = sameRow.indexOf(u);
+        const colX = isEnemy ? (192 - u.row * 34) : (288 + u.row * 34);
+        const spacing = 86 / (sameRow.length + 1);
+        const y = 114 + spacing * (rIdx + 1);
+        return { x: colX, y };
+      }
+
+      function renderBattleCanvas() {
+        const w = 480, h = 270;
+        ctx.save();
+        if (shakeFrames > 0) {
+          ctx.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 3);
+          shakeFrames--;
+        }
+
+        if (battleBgImg.complete && battleBgImg.naturalWidth > 0) {
+          ctx.drawImage(battleBgImg, 0, 0, w, h);
+        } else {
+          ctx.fillStyle = '#2d3a27';
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Classic High Reward semi-transparent olive stat boxes at top-left & top-right
+        ctx.fillStyle = 'rgba(54, 52, 26, 0.82)';
+        ctx.fillRect(8, 8, 212, 46);
+        ctx.fillRect(w - 220, 8, 212, 46);
+        ctx.strokeStyle = '#b8a862';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(8, 8, 212, 46);
+        ctx.strokeRect(w - 220, 8, 212, 46);
+
+        ctx.font = 'bold 11px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('반란군 수비대', 14, 21);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#93c5fd';
+        ctx.fillText(sq.name, w - 14, 21);
+
+        // Unit HP numbers inside boxes (like 203/61 208/13...)
+        ctx.font = 'bold 10px monospace';
+        ctx.textAlign = 'left';
+        enemies.slice(0, 6).forEach((e, i) => {
+          const col = i % 3;
+          const row = Math.floor(i / 3);
+          ctx.fillStyle = e.hp > 0 ? '#fde047' : '#78716c';
+          ctx.fillText(`${e.maxHp}/${e.hp}`, 14 + col * 66, 34 + row * 12);
+        });
+        allies.slice(0, 6).forEach((a, i) => {
+          const col = i % 3;
+          const row = Math.floor(i / 3);
+          ctx.fillStyle = a.hp > 0 ? '#7dd3fc' : '#78716c';
+          ctx.fillText(`${a.maxHp}/${a.hp}`, w - 214 + col * 66, 34 + row * 12);
+        });
+
+        // Support vehicle sprite
+        if (veh.id === 'tank') {
+          drawRetroTankSprite(ctx, 385, 128);
+        }
+
+        // Draw Enemies & Allies
+        enemies.forEach((e, i) => {
+          const p = getUnitPos(enemies, i, true);
+          drawRetroUnitSprite(ctx, p.x, p.y, true, 'enemy', e.hp / e.maxHp, e.hurt, e.shoot);
+          if (e.hurt > 0) e.hurt--;
+          if (e.shoot > 0) e.shoot--;
+        });
+        allies.forEach((a, i) => {
+          const p = getUnitPos(allies, i, false);
+          drawRetroUnitSprite(ctx, p.x, p.y, false, a.type, a.hp / a.maxHp, a.hurt, a.shoot);
+          if (a.hurt > 0) a.hurt--;
+          if (a.shoot > 0) a.shoot--;
+        });
+
+        // Projectiles
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const pr = projectiles[i];
+          pr.t += 0.18;
+          const cx = pr.x1 + (pr.x2 - pr.x1) * pr.t;
+          const cy = pr.y1 + (pr.y2 - pr.y1) * pr.t;
+          ctx.strokeStyle = pr.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx - (pr.x2 - pr.x1) * 0.12, cy - (pr.y2 - pr.y1) * 0.12);
+          ctx.stroke();
+          if (pr.t >= 1) {
+            for (let k = 0; k < 6; k++) {
+              particles.push({
+                x: pr.x2, y: pr.y2,
+                vx: (Math.random() - 0.5) * 3.8,
+                vy: (Math.random() - 0.5) * 3.8,
+                life: 14,
+                color: k % 2 === 0 ? '#bef264' : pr.hitColor
+              });
+            }
+            projectiles.splice(i, 1);
+          }
+        }
+
+        // Smoke & Spark Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+          ctx.fillStyle = pt.color;
+          ctx.globalAlpha = pt.life / 14;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        // Floating Damage Numbers
+        for (let i = floatTexts.length - 1; i >= 0; i--) {
+          const ft = floatTexts[i];
+          ft.y -= 0.45;
+          ft.life--;
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#000';
+          ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          if (ft.life <= 0) floatTexts.splice(i, 1);
+        }
+
+        ctx.restore();
+        if (!finished || projectiles.length > 0 || particles.length > 0 || floatTexts.length > 0) {
+          battleAnimRaf = requestAnimationFrame(renderBattleCanvas);
+        }
+      }
+
+      function stepBattleRound() {
+        if (finished) return;
+        round++;
+
+        const aliveAllies = allies.filter(a => a.hp > 0);
+        const aliveEnemies = enemies.filter(e => e.hp > 0);
+
+        if (aliveAllies.length === 0 || aliveEnemies.length === 0 || round > 14) {
+          finishBattle();
+          return;
+        }
+
+        SoundFX.play('battle');
+        shakeFrames = 4;
+
+        aliveAllies.forEach(a => {
+          const eTargets = enemies.filter(e => e.hp > 0);
+          if (eTargets.length === 0) return;
+          const frontE = eTargets.filter(e => e.row === 0);
+          const pool = frontE.length > 0 ? frontE : eTargets;
+          const target = pool[Math.floor(Math.random() * pool.length)];
+          const dmg = Math.max(8, Math.round((a.atk + veh.powerBonus / Math.max(1, aliveAllies.length)) * (a.row === 0 ? 0.65 : 0.55) * (0.8 + Math.random() * 0.4)));
+          target.hp = Math.max(0, target.hp - dmg);
+          target.hurt = 6;
+          a.shoot = 5;
+
+          const p1 = getUnitPos(allies, allies.indexOf(a), false);
+          const p2 = getUnitPos(enemies, enemies.indexOf(target), true);
+          projectiles.push({ x1: p1.x - 18, y1: p1.y, x2: p2.x, y2: p2.y, t: 0, color: '#fef08a', hitColor: '#fb923c' });
+          floatTexts.push({ x: p2.x, y: p2.y - 22, text: `-${dmg}`, color: '#fca5a5', life: 24 });
+        });
+
+        aliveEnemies.forEach(e => {
+          const aTargets = allies.filter(a => a.hp > 0);
+          if (aTargets.length === 0) return;
+          const frontA = aTargets.filter(a => a.row === 0);
+          const midA = aTargets.filter(a => a.row === 1);
+          const pool = frontA.length > 0 ? frontA : (midA.length > 0 ? midA : aTargets);
+          const target = pool[Math.floor(Math.random() * pool.length)];
+          const dmg = Math.max(5, Math.round(e.atk * 0.45 * (0.8 + Math.random() * 0.4)));
+          target.hp = Math.max(0, target.hp - dmg);
+          target.hurt = 6;
+          e.shoot = 5;
+
+          const p1 = getUnitPos(enemies, enemies.indexOf(e), true);
+          const p2 = getUnitPos(allies, allies.indexOf(target), false);
+          projectiles.push({ x1: p1.x + 18, y1: p1.y, x2: p2.x, y2: p2.y, t: 0, color: '#f87171', hitColor: '#fde047' });
+          floatTexts.push({ x: p2.x, y: p2.y - 22, text: `-${dmg}`, color: '#fef08a', life: 24 });
+        });
+
+        if (enemies.every(e => e.hp <= 0) || allies.every(a => a.hp <= 0)) {
+          setTimeout(finishBattle, 420);
+        }
+      }
+
+      function finishBattle() {
+        if (finished) return;
+        finished = true;
+        if (battleInterval) clearInterval(battleInterval);
+
+        allies.forEach((a, idx) => {
+          sq.members[idx].hp = Math.max(15, a.hp);
+        });
+
+        const win = enemies.every(e => e.hp <= 0) || (allies.some(a => a.hp > 0) && enemies.reduce((s, e) => s + e.hp, 0) < allies.reduce((s, a) => s + a.hp, 0));
+        let reward = 0;
+
+        if (win) {
+          reward = isSiege ? enemyPower * 85 : enemyPower * 55;
+          state.gold += reward;
+          state.stats.combatEarned += reward;
+          if (isSiege) {
+            state.occupied[cityId] = false;
+            state.events = state.events || {};
+            if (cityId === 'frostcrown' && !state.events.frostEvent) {
+              state.events.frostEvent = true;
+              setTimeout(() => triggerFrostKnight(sq.id), 500);
+            } else if (cityId === 'sunsetbay' && !state.events.sunsetEvent) {
+              state.events.sunsetEvent = true;
+              state.gold += 80000;
+              state.stats.missionEarned += 80000;
+              addLog('[보물 발견] 선셋베이 해적 금고에서 80,000 G를 회수했습니다!');
+              showToast('해적 금고 발견! +80,000 G', 'success');
+            } else if (cityId === 'skywatch' && !state.events.skyEvent) {
+              state.events.skyEvent = true;
+              state.debt = Math.max(0, state.debt - 250000);
+              addLog('[제국 증서] 스카이워치에서 250,000 G 채무 탕감 증서를 확보했습니다!');
+              showToast('채무 250,000 G 즉시 탕감!', 'success');
+            }
+            state.activeMissions.forEach(m => {
+              if (m.accepted && m.type === 'combat' && m.target === cityId) {
+                state.gold += m.reward;
+                state.stats.missionEarned += m.reward;
+                m.accepted = false;
+                m.completed = true;
+                reward += m.reward;
+              }
+            });
+          }
+          grantSquadExp(sq, 35);
+          refillMissions();
+          SoundFX.play('coin');
+          addLog(`[전투 승리] ${title} 격파! 보상 +${fmt(reward)} G`);
+        } else {
+          addLog(`[전투 후퇴] ${title}에게 밀려 후퇴했습니다.`);
+        }
+
+        const statusBar = document.getElementById('battle-status-bar');
+        const actions = document.getElementById('battle-actions');
+        if (statusBar) {
+          statusBar.innerHTML = win
+            ? `<span class="text-emerald-400">전투 승리!</span> ${isSiege ? '거점이 해방되었습니다! ' : ''}전리품 <strong class="text-[#fbbf24]">+${fmt(reward)} G</strong> 획득`
+            : `<span class="text-red-400">전투 후퇴!</span> 병력과 장비를 보강한 뒤 다시 도전하세요.`;
+        }
+        if (actions) {
+          actions.innerHTML = `<button onclick="closeModal()" class="w-full py-2 rounded bg-[#8b5e2b] hover:bg-[#a67236] text-white font-bold text-xs">전장 종료</button>`;
+        }
+        renderAll();
+      }
+
+      document.getElementById('btn-battle-skip').addEventListener('click', () => {
+        while (!finished && round < 14) {
+          stepBattleRound();
+        }
+        if (!finished) finishBattle();
+      });
+
+      battleAnimRaf = requestAnimationFrame(renderBattleCanvas);
+      battleInterval = setInterval(stepBattleRound, 480);
+    }
+
+    // ==================== COLLECTOR & ENDING MODALS ====================
+    function showCollectorModal() {
+      const minPay = Math.min(5000, state.debt);
+      const canPay = state.gold >= minPay;
+
+      showModal(`
+        <div class="space-y-4">
+          <div class="flex items-center gap-3">
+            <img src="${PORTRAITS.collector}" alt="수금원 발터" class="w-16 h-16 rounded-lg object-cover border-2 border-[#b88b4a]" />
+            <div>
+              <span class="text-[11px] font-bold text-[#f87171]">정기 상환일 (${state.month}월 ${state.day}일)</span>
+              <h3 class="text-base font-extrabold text-[#f6d992]">중앙길드 수금원 발터</h3>
+              <p class="text-xs text-[#b9a892]">"약속된 날이 되었군. 이번 회차 최소 상환액은 ${fmt(minPay)} G일세."</p>
+            </div>
+          </div>
+          <div class="bg-[#120f0c] border border-[#4a3c2c] rounded p-3 text-xs space-y-1">
+            <div class="flex justify-between"><span class="text-[#a99882]">현재 소지금</span><span class="font-bold text-[#fbbf24]">${fmt(state.gold)} G</span></div>
+            <div class="flex justify-between"><span class="text-[#a99882]">남은 총 부채</span><span class="font-bold text-[#f87171]">${fmt(state.debt)} G</span></div>
+          </div>
+          ${canPay ? `
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="payDebt(${minPay})" class="py-2 rounded bg-[#8b5e2b] hover:bg-[#a67236] text-white font-bold text-xs">최소액 상환 (${fmt(minPay)} G)</button>
+              <button onclick="payDebt(${Math.min(state.gold, state.debt)})" class="py-2 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs">전액/최대 상환 (${fmt(Math.min(state.gold, state.debt))} G)</button>
+            </div>
+          ` : `
+            <div class="p-3 rounded bg-red-950/60 border border-red-600 text-xs text-red-200 text-center">
+              소지금이 부족하여 상환할 수 없습니다! 가문의 채무 불이행이 선언되었습니다.
+            </div>
+            <button onclick="triggerGameOver()" class="w-full py-2 rounded bg-red-700 hover:bg-red-600 text-white font-bold text-xs">결과 확인</button>
+          `}
+        </div>
+      `);
+    }
+
+    window.payDebt = function(amount) {
+      state.gold -= amount;
+      state.debt = Math.max(0, state.debt - amount);
+      SoundFX.play('coin');
+      addLog(`[채무 상환] 발터에게 ${fmt(amount)} G를 상환했습니다. (남은 빚: ${fmt(state.debt)} G)`);
+      closeModal();
+      if (state.debt === 0) {
+        triggerVictory();
+      } else {
+        renderAll();
+      }
+    };
+
+    window.triggerGameOver = function() {
+      state.gameOver = true;
+      showModal(`
+        <div class="text-center space-y-3">
+          <h3 class="text-xl font-extrabold text-red-400">파산 엔딩: 길드의 압류</h3>
+          <p class="text-xs text-[#d9c7ae] leading-relaxed">수금원 발터의 기한 내에 최소 상환액을 마련하지 못해 에델바이스 가문의 용병단이 해체되었습니다. 초기 교역이나 공연, 민사 의뢰로 안정적인 자금을 확보한 뒤 도전해 보세요.</p>
+          <button onclick="resetGame()" class="w-full py-2 rounded bg-[#8b5e2b] text-white font-bold text-sm">처음부터 다시 시작</button>
+        </div>
+      `);
+    };
+
+    function triggerVictory() {
+      state.victory = true;
+      const { combatEarned, tradeEarned, missionEarned } = state.stats;
+      let endingTitle = '엔딩: 자유의 유랑 영웅';
+      let endingDesc = '다양한 의뢰와 무대 공연을 통해 사람들의 마음을 얻으며 빚을 모두 갚았습니다!';
+      if (tradeEarned >= combatEarned && tradeEarned >= missionEarned) {
+        endingTitle = '엔딩: 대륙을 지배한 거상';
+        endingDesc = '치밀한 시세 차익과 비공정 항로 개척으로 아르카나 대륙 최고의 상단을 일궈냈습니다!';
+      } else if (combatEarned >= tradeEarned && combatEarned >= missionEarned) {
+        endingTitle = '엔딩: 강철의 대원수';
+        endingDesc = '반란군 거점을 차례로 격파하며 대륙의 평화를 되찾고 전설적인 용병왕으로 추대되었습니다!';
+      }
+
+      showModal(`
+        <div class="text-center space-y-3">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-amber-900/60 text-amber-300 border-2 border-amber-400">
+            <i data-lucide="trophy" class="w-7 h-7"></i>
+          </div>
+          <h3 class="text-xl font-extrabold text-[#f6d992]">${endingTitle}</h3>
+          <p class="text-xs text-[#d9c7ae] leading-relaxed">${endingDesc}</p>
+          <div class="bg-[#120f0c] border border-[#4a3c2c] rounded p-3 text-xs space-y-1 text-left">
+            <div class="flex justify-between"><span>교역 수익</span><strong class="text-emerald-400">${fmt(tradeEarned)} G</strong></div>
+            <div class="flex justify-between"><span>전투 현상금</span><strong class="text-red-400">${fmt(combatEarned)} G</strong></div>
+            <div class="flex justify-between"><span>의뢰·공연 수익</span><strong class="text-amber-300">${fmt(missionEarned)} G</strong></div>
+          </div>
+          <button onclick="resetGame()" class="w-full py-2 rounded bg-[#8b5e2b] text-white font-bold text-sm">새 회차 시작하기</button>
+        </div>
+      `);
+    }
+
+    function showTournamentModal() {
+      const sq = getSquad(state.selectedSquadId);
+      const best = [...sq.members].sort((a, b) => getMemberAtk(b) - getMemberAtk(a))[0];
+      const power = getMemberAtk(best) + (best.lv || 1) * 5;
+      showModal(`
+        <div class="space-y-3 text-xs">
+          <div class="flex items-center gap-2 text-[#f6d992]">
+            <i data-lucide="award" class="w-5 h-5 text-amber-400"></i>
+            <h3 class="text-base font-extrabold">${state.month}월 대륙 총술 대회 개막!</h3>
+          </div>
+          <p class="text-[#d9c7ae] leading-relaxed">상금 <strong>50,000 G</strong>가 걸린 정기 무술·총술 대회가 열렸습니다. 현재 부대의 에이스 <strong>${best.name}</strong>(전투력 ${power})을(를) 출전시키시겠습니까? (참가비 2,000 G)</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="closeModal()" class="py-2 rounded bg-[#26201a] border border-[#4a3c2c] font-bold">불참</button>
+            <button onclick="enterTournament('${sq.id}', '${best.id}')" class="py-2 rounded bg-[#8b5e2b] hover:bg-[#a67236] text-white font-bold">출전하기 (2,000G)</button>
+          </div>
+        </div>
+      `);
+    }
+
+    window.enterTournament = function(sqId, memberId) {
+      if (state.gold < 2000) {
+        showToast('참가비 2,000 G가 부족합니다.', 'error');
+        closeModal();
+        return;
+      }
+      state.gold -= 2000;
+      const sq = getSquad(sqId);
+      const m = sq.members.find(x => x.id === memberId) || sq.members[0];
+      const score = getMemberAtk(m) + (m.lv || 1) * 6 + Math.floor(Math.random() * 35);
+      const win = score >= 62;
+      if (win) {
+        state.gold += 50000;
+        state.stats.missionEarned += 50000;
+        state.events = state.events || { automatonFound: false, trophies: 0 };
+        state.events.trophies = (state.events.trophies || 0) + 1;
+        grantSquadExp(sq, 50, x => x.id === m.id);
+        SoundFX.play('coin');
+        addLog(`[총술 대회 우승!] ${m.name}이(가) 우승하여 상금 50,000 G와 트로피를 획득했습니다!`);
+      } else {
+        grantSquadExp(sq, 20, x => x.id === m.id);
+        SoundFX.play('battle');
+        addLog(`[총술 대회] ${m.name}이(가) 아쉽게 준결승에서 탈락했습니다.`);
+      }
+      showModal(`
+        <div class="text-center space-y-3 text-xs">
+          <h3 class="text-base font-extrabold ${win ? 'text-amber-300' : 'text-[#f6d992]'}">${win ? '대회 우승! +50,000 G' : '아쉬운 패배'}</h3>
+          <p class="text-[#d9c7ae]">${win ? `${m.name}의 화려한 사격술이 관중을 압도했습니다! 우승 트로피를 획득했습니다.` : `${m.name}의 기록(${score}점)이 결승 커트라인(62점)에 조금 못 미쳤습니다. 무기와 레벨을 올려 다음 대회를 노려보세요.`}</p>
+          <button onclick="closeModal()" class="w-full py-2 rounded bg-[#8b5e2b] text-white font-bold">확인</button>
+        </div>
+      `);
+      renderAll();
+    };
+
+    function showWestSmugglerModal(sqId) {
+      const sq = getSquad(sqId);
+      const free = getSquadMaxCap(sq) - getSquadCargoCount(sq);
+      showModal(`
+        <div class="space-y-3 text-xs">
+          <h3 class="text-base font-extrabold text-[#f6d992]">웨스트헤이븐의 비밀 상인</h3>
+          <p class="text-[#d9c7ae] leading-relaxed">항구 뒷골목에서 밀수업자가 은밀히 다가옵니다. "5,000 G만 주면 귀한 <strong>마도수정 15개</strong>를 넘기겠소. 시세 차익만 해도 몇 배는 남을 거요."</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="closeModal()" class="py-2 rounded bg-[#26201a] border border-[#4a3c2c] font-bold">거절한다</button>
+            <button onclick="acceptSmuggler('${sqId}')" class="py-2 rounded bg-[#8b5e2b] hover:bg-[#a67236] text-white font-bold">거래한다 (5,000G / 여유 ${free})</button>
+          </div>
+        </div>
+      `);
+    }
+
+    window.acceptSmuggler = function(sqId) {
+      const sq = getSquad(sqId);
+      const free = getSquadMaxCap(sq) - getSquadCargoCount(sq);
+      if (state.gold < 5000 || free < 1) {
+        showToast('소지금(5,000G)이나 적재 공간이 부족합니다.', 'error');
+        closeModal();
+        return;
+      }
+      const qty = Math.min(15, free);
+      state.gold -= 5000;
+      sq.cargo.crystal = (sq.cargo.crystal || 0) + qty;
+      SoundFX.play('coin');
+      addLog(`[밀무역] 웨스트헤이븐에서 마도수정 ${qty}개를 헐값에 확보했습니다!`);
+      showToast(`마도수정 ${qty}개 획득!`, 'success');
+      closeModal();
+      renderAll();
+    };
+
+    function triggerFrostKnight(sqId) {
+      const sq = getSquad(sqId);
+      if (sq.members.length < 7) {
+        sq.members.push({
+          id: 'u_alex_' + Date.now(),
+          name: '알렉스 (근위기사)',
+          type: 'soldier',
+          row: 0,
+          atk: 52,
+          hp: 155,
+          maxHp: 155,
+          lv: 3,
+          exp: 0,
+          weapon: 'w1',
+          armor: 'a1'
+        });
+        addLog('[동료 합류] 프로스트크라운의 전직 근위기사 알렉스가 부대에 합류했습니다!');
+        showToast('정예 기사 알렉스 합류!', 'success');
+        renderAll();
+      }
+    }
+
+    function showSecretAutomatonModal(sqId) {
+      const sq = getSquad(sqId);
+      const luna = {
+        id: 'u_luna_' + Date.now(),
+        name: '루나 (자동인형)',
+        type: 'leader',
+        row: 0,
+        atk: 65,
+        hp: 165,
+        maxHp: 165,
+        lv: 3,
+        exp: 0,
+        weapon: 'w0',
+        armor: 'a0'
+      };
+      sq.members.push(luna);
+      state.gold += 100000;
+      state.stats.missionEarned += 100000;
+      SoundFX.play('coin');
+      addLog(`[비밀 이벤트] 실버레이크 고대 공방에서 자동인형 '루나'(급료 0G)와 보물 100,000 G를 발견했습니다!`);
+      showModal(`
+        <div class="text-center space-y-3 text-xs">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-teal-900/60 text-teal-300 border border-teal-400">
+            <i data-lucide="sparkles" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-base font-extrabold text-[#f6d992]">고대의 유산 발견!</h3>
+          <p class="text-[#d9c7ae] leading-relaxed">해방된 실버레이크 호수 아래 고대 공방에서 전설의 자동인형 <strong>루나 (ATK 65 · 급료 0 G)</strong>와 고대 금화 <strong>100,000 G</strong>를 발견해 ${sq.name}에 합류했습니다!</p>
+          <button onclick="closeModal()" class="w-full py-2 rounded bg-[#8b5e2b] text-white font-bold">확인</button>
+        </div>
+      `);
+      renderAll();
+    }
+
+    window.dismissMember = function(memberId) {
+      const sq = getSquad(state.selectedSquadId);
+      const idx = sq.members.findIndex(m => m.id === memberId);
+      if (idx === -1) return;
+      if (sq.members[idx].type === 'leader') return showToast('단장은 해고할 수 없습니다.', 'error');
+      const [removed] = sq.members.splice(idx, 1);
+      SoundFX.play('click');
+      showToast(`${removed.name}을(를) 해고해 월 급료를 절감했습니다.`, 'info');
+      addLog(`[인사] ${sq.name}에서 ${removed.name}을(를) 해고했습니다.`);
+      renderAll();
+    };
+
+    window.transferMember = function(memberId) {
+      const sq = getSquad(state.selectedSquadId);
+      if (sq.targetCityId) return showToast('이동 중에는 부대 편성을 바꿀 수 없습니다.', 'error');
+      const mIdx = sq.members.findIndex(m => m.id === memberId);
+      if (mIdx === -1) return;
+      if (sq.members[mIdx].type === 'leader') return showToast('단장은 다른 부대로 이동할 수 없습니다.', 'error');
+
+      const candidates = state.squads.filter(other => other.id !== sq.id && !other.targetCityId && other.cityId === sq.cityId && other.members.length < 6);
+      if (candidates.length === 0) {
+        return showToast('같은 도시에 정원 여유가 있는 다른 부대가 없습니다.', 'error');
+      }
+      const targetSq = candidates[0];
+      const [moved] = sq.members.splice(mIdx, 1);
+      targetSq.members.push(moved);
+      SoundFX.play('click');
+      showToast(`${moved.name} → ${targetSq.name}(으)로 이동 완료!`, 'success');
+      addLog(`[편성] ${moved.name}이(가) ${targetSq.name}(으)로 전속되었습니다.`);
+      renderAll();
+    };
+
+    function showHelpModal() {
+      showModal(`
+        <div class="space-y-3 text-xs text-[#d9c7ae] leading-relaxed">
+          <h3 class="text-base font-extrabold text-[#f6d992] flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4"></i> 크라운 디폴트 플레이 가이드</h3>
+          <p><strong>1. 목표 & 급료:</strong> 10,000,000 G의 빚을 모두 갚으면 승리합니다. 매월 <strong>1일</strong>에는 고용한 대원들의 급료가 빠져나가며, <strong>7·14·21·28일</strong>에는 수금원이 찾아옵니다.</p>
+          <p><strong>2. 교역 & 비행기:</strong> 도시마다 특산품 가격이 다릅니다. 벨몬트(해염)나 로즈가든(와인)에서 싸게 사서 먼 도시에 파세요. 아이언포트에서 <strong>비공정</strong>을 사면 공항 도시 간 직항과 안전 이동이 가능합니다.</p>
+          <p><strong>3. 대열(Formation):</strong> 전열(앞줄)에 보병을 배치하면 후열의 총병과 상인이 안전하게 보호받습니다.</p>
+          <p><strong>4. 멀티 엔딩:</strong> 어떤 방식으로 돈을 가장 많이 벌었느냐(전투/교역/의뢰·공연)에 따라 엔딩이 달라집니다!</p>
+          <button onclick="closeModal()" class="w-full py-2 rounded bg-[#8b5e2b] text-white font-bold text-sm mt-2">닫기</button>
+        </div>
+      `);
+    }
+
+    function showModal(html) {
+      document.getElementById('modal-body').innerHTML = html;
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    window.closeModal = function() {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    };
+
+    window.resetGame = function() {
+      state = createInitialState();
+      saveState();
+      closeModal();
+      renderAll();
+      showToast('새 게임이 시작되었습니다!', 'info');
+    };
+
+    // ==================== RENDERING ====================
+    function renderHUD() {
+      document.getElementById('hud-date').textContent = `${state.year}년 ${state.month}월 ${state.day}일 ${String(state.hour).padStart(2, '0')}:00`;
+      document.getElementById('hud-gold').textContent = `${fmt(state.gold)} G`;
+      document.getElementById('hud-debt').textContent = `${fmt(state.debt)} G`;
+
+      const pct = ((state.initialDebt - state.debt) / state.initialDebt) * 100;
+      document.getElementById('hud-debt-bar').style.width = `${Math.min(100, pct)}%`;
+      document.getElementById('hud-debt-pct').textContent = `${pct.toFixed(1)}%`;
+
+      const nextCollect = [7, 14, 21, 28].find(d => d >= state.day) || 7;
+      document.getElementById('hud-next-collect').textContent = `다음 수금: ${nextCollect}일`;
+
+      document.getElementById('btn-pause').className = `retro-btn px-2 py-1 rounded text-xs font-bold flex items-center gap-1 ${state.paused ? 'bg-[#b88b4a] text-[#14110f]' : 'text-[#a99882] hover:text-white'}`;
+      [1, 2, 4].forEach(s => {
+        const btn = document.getElementById(`btn-speed-${s}`);
+        const active = !state.paused && state.speed === s;
+        btn.className = `retro-btn px-2 py-1 rounded text-xs font-bold ${active ? 'bg-[#b88b4a] text-[#14110f]' : 'text-[#a99882] hover:text-white'}`;
+      });
+    }
+
+    function renderMap() {
+      const canvas = document.getElementById('world-canvas');
+      const dpr = window.devicePixelRatio || 1;
+      const w = 920;
+      const h = 518;
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (mapImg.complete && mapImg.naturalWidth > 0) {
+        ctx.drawImage(mapImg, 0, 0, w, h);
+      } else {
+        ctx.fillStyle = '#0f1722';
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // Air routes (if selected squad has airship)
+      const selSq = getSquad(state.selectedSquadId);
+      const selVeh = VEHICLE_TYPES.find(v => v.id === selSq.vehicle);
+      if (selVeh && selVeh.air) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(45, 212, 191, 0.65)';
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 2;
+        const airports = CITIES.filter(c => c.hasAirport);
+        for (let i = 0; i < airports.length; i++) {
+          for (let j = i + 1; j < airports.length; j++) {
+            ctx.beginPath();
+            ctx.moveTo(airports[i].x * w, airports[i].y * h);
+            ctx.lineTo(airports[j].x * w, airports[j].y * h);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Subtle tactical road connections
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 232, 179, 0.35)';
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.5;
+      const drawn = new Set();
+      CITIES.forEach(c => {
+        c.neighbors.forEach(nid => {
+          const key = [c.id, nid].sort().join('-');
+          if (drawn.has(key)) return;
+          drawn.add(key);
+          const n = getCity(nid);
+          ctx.beginPath();
+          ctx.moveTo(c.x * w, c.y * h);
+          ctx.lineTo(n.x * w, n.y * h);
+          ctx.stroke();
+        });
+      });
+      ctx.restore();
+
+      // City markers & labels
+      CITIES.forEach(c => {
+        const cx = c.x * w;
+        const cy = c.y * h;
+        const isSel = c.id === state.selectedCityId;
+        const occ = state.occupied[c.id];
+
+        if (isSel) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        // Flag / Node pin
+        ctx.beginPath();
+        ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+        ctx.fillStyle = occ ? '#ef4444' : '#38bdf8';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#14110f';
+        ctx.stroke();
+
+        if (c.hasAirport) {
+          ctx.fillStyle = '#2dd4bf';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('✈', cx + 10, cy - 5);
+        }
+
+        // Pill label for readability over detailed map
+        ctx.font = 'bold 11px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        const tw = ctx.measureText(c.name).width + 12;
+        ctx.fillStyle = isSel ? 'rgba(139, 94, 43, 0.92)' : 'rgba(20, 17, 15, 0.82)';
+        ctx.beginPath();
+        ctx.roundRect(cx - tw / 2, cy + 11, tw, 17, 4);
+        ctx.fill();
+        ctx.strokeStyle = isSel ? '#fde047' : '#5c4934';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = isSel ? '#fef08a' : '#f3ead8';
+        ctx.fillText(c.name, cx, cy + 23);
+      });
+
+      // Squads on Map
+      state.squads.forEach((sq, idx) => {
+        let sx, sy;
+        const c1 = getCity(sq.cityId);
+        if (sq.targetCityId) {
+          const c2 = getCity(sq.targetCityId);
+          const ratio = Math.min(1, sq.progress / sq.totalTravelHours);
+          sx = (c1.x + (c2.x - c1.x) * ratio) * w;
+          sy = (c1.y + (c2.y - c1.y) * ratio) * h;
+        } else {
+          sx = c1.x * w + (idx - 1) * 12;
+          sy = c1.y * h - 16;
+        }
+
+        const isSelSq = sq.id === state.selectedSquadId;
+        ctx.beginPath();
+        ctx.arc(sx, sy, isSelSq ? 8 : 6, 0, Math.PI * 2);
+        ctx.fillStyle = isSelSq ? '#facc15' : '#a3e635';
+        ctx.fill();
+        ctx.strokeStyle = '#14110f';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        if (isSelSq) {
+          ctx.font = 'bold 10px "Noto Sans KR", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#14110f';
+          ctx.fillText('★', sx, sy + 3.5);
+        }
+      });
+    }
+
+    function renderSquads() {
+      const el = document.getElementById('squad-list');
+      el.innerHTML = state.squads.map(sq => {
+        const active = sq.id === state.selectedSquadId;
+        const city = getCity(sq.cityId);
+        const dest = sq.targetCityId ? getCity(sq.targetCityId) : null;
+        const veh = VEHICLE_TYPES.find(v => v.id === sq.vehicle);
+        return `
+          <button onclick="selectSquad('${sq.id}')" class="text-left p-2 rounded-lg border transition-all flex items-center gap-2.5 ${active ? 'bg-[#33271b] border-[#facc15]' : 'bg-[#171310] border-[#4a3c2c] hover:border-[#8b5e2b]'}">
+            <img src="${sq.portrait}" alt="${sq.leader}" class="w-11 h-11 rounded object-cover border border-[#8b5e2b] shrink-0" />
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-extrabold text-[#f6d992] truncate">${sq.name}</div>
+              <div class="text-[11px] text-[#b9a892] truncate">${dest ? `→ ${dest.name} 이동중` : `${city.name} 체재`}</div>
+              <div class="flex items-center gap-2 mt-0.5 text-[10px] text-[#a99882]">
+                <span>⚔️ ${getSquadPower(sq)}</span>
+                <span>📦 ${getSquadCargoCount(sq)}/${getSquadMaxCap(sq)}</span>
+                <span>${veh.air ? '✈' : '🛞'}</span>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderLogs() {
+      const el = document.getElementById('game-log');
+      el.innerHTML = state.logs.map((l, i) => `<div class="${i === 0 ? 'text-[#f6d992] font-medium' : 'text-[#9e8e79]'}">• ${l}</div>`).join('');
+    }
+
+    function renderTabContent() {
+      const city = getCity(state.selectedCityId);
+      const occ = state.occupied[city.id];
+      const sq = getSquad(state.selectedSquadId);
+      const sqInCity = !sq.targetCityId && sq.cityId === city.id;
+
+      document.getElementById('city-name').textContent = city.name;
+      document.getElementById('city-desc').textContent = city.desc;
+      const badge = document.getElementById('city-badge');
+      badge.textContent = occ ? `반란군 점령 (전력 ${city.enemyPower})` : city.region;
+      badge.className = `px-2 py-0.5 text-[10px] font-bold rounded ${occ ? 'bg-red-900/70 text-red-200' : 'bg-[#1e3a5f] text-[#93c5fd]'}`;
+
+      const moveBtn = document.getElementById('btn-move-here');
+      moveBtn.disabled = sqInCity || !!sq.targetCityId;
+      moveBtn.className = `retro-btn px-3 py-1.5 rounded text-xs font-bold whitespace-nowrap flex items-center gap-1 ${moveBtn.disabled ? 'bg-[#2a231c] text-[#6b5e4e] cursor-not-allowed' : 'bg-[#8b5e2b] hover:bg-[#a67236] text-white'}`;
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const isAct = b.dataset.tab === state.activeTab;
+        b.className = `tab-btn py-1.5 rounded text-xs font-bold text-center transition-colors ${isAct ? 'bg-[#8b5e2b] text-white' : 'text-[#a99882] hover:text-white'}`;
+      });
+
+      const container = document.getElementById('tab-content');
+
+      if (state.activeTab === 'overview') {
+        container.innerHTML = `
+          <div class="bg-[#120f0c] border border-[#4a3c2c] rounded-lg p-3 space-y-2 text-xs">
+            <div class="flex justify-between"><span class="text-[#a99882]">공항 시설</span><span class="font-bold ${city.hasAirport ? 'text-teal-400' : 'text-[#6b5e4e]'}">${city.hasAirport ? '보유 (비공정 직항 가능)' : '없음'}</span></div>
+            <div class="flex justify-between"><span class="text-[#a99882]">중장비 공창</span><span class="font-bold ${city.hasFactory ? 'text-amber-400' : 'text-[#6b5e4e]'}">${city.hasFactory ? '보유 (전차/비공정 판매)' : '없음'}</span></div>
+            <div class="flex justify-between"><span class="text-[#a99882]">현재 선택 부대 위치</span><span class="font-bold text-[#f6d992]">${getCity(sq.cityId).name}${sq.targetCityId ? ` → ${getCity(sq.targetCityId).name}` : ''}</span></div>
+          </div>
+          ${sqInCity && !occ ? `
+            <div class="bg-[#1d1712] border border-[#5c4934] rounded-lg p-3 space-y-2">
+              <div class="text-xs font-bold text-[#f6d992]">체재 활동 (${sq.name})</div>
+              <p class="text-[11px] text-[#b9a892]">무희나 악사가 포함된 부대는 도시 광장에서 공연을 열어 즉석 수익을 올릴 수 있습니다.</p>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="performShow()" class="py-2 rounded bg-[#8b5e2b] hover:bg-[#a67236] text-white font-bold text-xs">광장 공연 (4시간)</button>
+                <button onclick="patrolSkirmish()" class="py-2 rounded bg-[#7f2d2d] hover:bg-[#993838] text-white font-bold text-xs">외곽 순찰 토벌</button>
+              </div>
+            </div>
+          ` : `
+            <div class="p-3 rounded bg-[#120f0c] border border-[#3d3124] text-xs text-[#a99882]">
+              ${occ ? '이 도시는 반란군에게 점령당했습니다. 부대를 이동시켜 토벌하세요!' : '부대가 이 도시에 도착하면 교역, 고용, 공연 명령을 내릴 수 있습니다.'}
+            </div>
+          `}
+        `;
+      } else if (state.activeTab === 'trade') {
+        if (!sqInCity || occ) {
+          container.innerHTML = `<div class="p-4 text-center text-xs text-[#a99882] bg-[#120f0c] rounded border border-[#3d3124]">${occ ? '점령지에서는 교역소가 폐쇄되어 있습니다.' : `${sq.name}이(가) ${city.name}에 도착해야 거래할 수 있습니다.`}</div>`;
+          return;
+        }
+        container.innerHTML = `
+          <div class="flex justify-between text-[11px] text-[#b9a892] px-1">
+            <span>적재량: <strong class="text-[#f6d992]">${getSquadCargoCount(sq)} / ${getSquadMaxCap(sq)}</strong></span>
+            <span>특산품일수록 매입가가 저렴합니다</span>
+          </div>
+          <div class="space-y-1.5">
+            ${GOODS.map(g => {
+              const buyP = getCityPrice(city.id, g.id, true);
+              const sellP = getCityPrice(city.id, g.id, false);
+              const stock = state.stock[city.id][g.id];
+              const owned = sq.cargo[g.id] || 0;
+              const isCheap = (city.priceMod[g.id] || 1) < 0.85;
+              const isHigh = (city.priceMod[g.id] || 1) > 1.25;
+              return `
+                <div class="bg-[#120f0c] border border-[#3d3124] rounded p-2 flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-bold text-[#f3ead8] flex items-center gap-1.5">
+                      ${g.name}
+                      ${isCheap ? '<span class="text-[10px] px-1.5 rounded bg-emerald-900/70 text-emerald-300">특산(저렴)</span>' : ''}
+                      ${isHigh ? '<span class="text-[10px] px-1.5 rounded bg-amber-900/70 text-amber-300">고가매입</span>' : ''}
+                    </div>
+                    <div class="text-[11px] text-[#a99882]">매입 ${buyP}G · 매각 ${sellP}G · 재고 ${stock} · 보유 <strong class="text-white">${owned}</strong></div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button onclick="buyGood('${g.id}', 5)" class="px-2 py-1 rounded bg-[#263829] hover:bg-[#314d36] text-emerald-300 font-bold text-[11px]">+5 구매</button>
+                    <button onclick="sellGood('${g.id}', ${owned || 5})" ${owned === 0 ? 'disabled' : ''} class="px-2 py-1 rounded ${owned > 0 ? 'bg-[#42321b] hover:bg-[#5c4524] text-amber-300' : 'bg-[#1c1814] text-[#554a3e]'} font-bold text-[11px]">전량매각</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else if (state.activeTab === 'missions') {
+        container.innerHTML = `
+          <div class="flex items-center justify-between px-1">
+            <span class="text-[11px] text-[#b9a892]">완료 시 새로운 의뢰가 자동으로 채워집니다</span>
+            <button onclick="refreshMissionsCmd()" class="px-2 py-1 rounded bg-[#26201a] border border-[#b88b4a] text-[#f6d992] text-[11px] font-bold hover:bg-[#33271b]">새 의뢰 갱신</button>
+          </div>
+        ` + state.activeMissions.map(m => `
+          <div class="bg-[#120f0c] border border-[#4a3c2c] rounded-lg p-3 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${m.type === 'combat' ? 'bg-red-900/70 text-red-200' : 'bg-blue-900/70 text-blue-200'}">${m.type === 'combat' ? '군사 토벌' : '민사 수송'}</span>
+              <span class="font-bold text-[#fbbf24]">보수 ${fmt(m.reward)} G${m.bonus ? ` (+${fmt(m.bonus)} G)` : ''}</span>
+            </div>
+            <div class="font-bold text-[#f3ead8]">${m.title}</div>
+            ${m.completed
+              ? `<div class="text-emerald-400 font-bold text-[11px]">✓ 완료된 의뢰</div>`
+              : m.accepted
+                ? `<div class="text-amber-300 font-bold text-[11px]">진행 중 (${m.type === 'delivery' ? `${m.deadlineDay}일까지 도착 시 보너스` : '목표 거점 공격 필요'})</div>`
+                : `<button onclick="acceptMission('${m.id}')" class="w-full py-1.5 rounded bg-[#8b5e2b] hover:bg-[#a67236] text-white font-bold text-[11px]">의뢰 수락</button>`
+            }
+          </div>
+        `).join('');
+      } else if (state.activeTab === 'guild') {
+        container.innerHTML = `
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-[#f6d992]">용병 고용 (${sq.name}: ${sq.members.length}/6명 · 전 부대 월 급료 ${fmt(getTotalMonthlySalary())} G)</div>
+            ${HIRE_POOL.map((h, idx) => `
+              <div class="bg-[#120f0c] border border-[#3d3124] rounded p-2 flex items-center justify-between text-xs">
+                <div>
+                  <div class="font-bold text-[#f3ead8]">${h.name} <span class="text-[10px] text-[#d9a75c]">[${h.role}]</span></div>
+                  <div class="text-[11px] text-[#a99882]">${h.desc} (공격 ${h.atk} / 체력 ${h.hp})</div>
+                </div>
+                <button onclick="hireMember(${idx})" class="px-2.5 py-1.5 rounded bg-[#8b5e2b] hover:bg-[#a67236] text-white font-bold text-[11px] whitespace-nowrap">${fmt(h.cost)} G</button>
+              </div>
+            `).join('')}
+          </div>
+          <div class="space-y-2 pt-2 border-t border-[#4a3c2c]">
+            <div class="text-xs font-bold text-[#f6d992]">무기·방어구 상점 (${sq.name} 대원 장착)</div>
+            <div class="space-y-1.5">
+              ${sq.members.map(m => `
+                <div class="bg-[#120f0c] border border-[#3d3124] rounded p-2 text-xs space-y-1.5">
+                  <div class="flex justify-between font-bold text-[#f3ead8]">
+                    <span>${m.name} <span class="text-[#facc15]">Lv.${m.lv || 1}</span></span>
+                    <span class="text-[11px] text-[#a99882]">ATK ${getMemberAtk(m)} · HP ${getMemberMaxHp(m)}</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-1">
+                    ${WEAPONS.filter(w => w.cost > 0).map(w => `
+                      <button onclick="equipGear('${m.id}', 'weapon', '${w.id}')" class="px-1.5 py-1 rounded text-[10px] font-bold border ${(m.weapon || 'w0') === w.id ? 'bg-emerald-900/70 border-emerald-500 text-emerald-200' : 'bg-[#1c1814] border-[#4a3c2c] text-[#d9c7ae] hover:border-[#b88b4a]'}">
+                        ${w.name} (+${w.atkBonus}) · ${fmt(w.cost)}G
+                      </button>
+                    `).join('')}
+                    ${ARMORS.filter(a => a.cost > 0).map(a => `
+                      <button onclick="equipGear('${m.id}', 'armor', '${a.id}')" class="px-1.5 py-1 rounded text-[10px] font-bold border ${(m.armor || 'a0') === a.id ? 'bg-sky-900/70 border-sky-500 text-sky-200' : 'bg-[#1c1814] border-[#4a3c2c] text-[#d9c7ae] hover:border-[#b88b4a]'}">
+                        ${a.name} (+${a.hpBonus}HP) · ${fmt(a.cost)}G
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="space-y-2 pt-2 border-t border-[#4a3c2c]">
+            <div class="text-xs font-bold text-[#f6d992]">중장비 & 이동 수단 (아이언포트 전용)</div>
+            ${VEHICLE_TYPES.filter(v => v.cost > 0).map(v => `
+              <div class="bg-[#120f0c] border border-[#3d3124] rounded p-2 flex items-center justify-between text-xs">
+                <div>
+                  <div class="font-bold text-[#f3ead8]">${v.name}</div>
+                  <div class="text-[11px] text-[#a99882]">${v.desc}</div>
+                </div>
+                <button onclick="buyVehicle('${v.id}')" class="px-2.5 py-1.5 rounded ${sq.vehicle === v.id ? 'bg-emerald-900 text-emerald-200' : 'bg-[#8b5e2b] hover:bg-[#a67236] text-white'} font-bold text-[11px] whitespace-nowrap">${sq.vehicle === v.id ? '보유중' : fmt(v.cost) + ' G'}</button>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (state.activeTab === 'formation') {
+        const rowNames = ['전열 (우선 피격 · 공격 +15%)', '중열 (균형 배치)', '후열 (전열이 있으면 보호됨)'];
+        const cargoEntries = Object.entries(sq.cargo);
+        container.innerHTML = `
+          <div class="space-y-2">
+            <div class="text-xs font-bold text-[#f6d992]">부대 대열 편성 (클릭하여 열 변경)</div>
+            <div class="space-y-1.5">
+              ${sq.members.map(m => `
+                <div class="bg-[#120f0c] border border-[#3d3124] rounded p-2 flex items-center justify-between text-xs">
+                  <div>
+                    <div class="font-bold text-[#f3ead8]">${m.name} <span class="text-[10px] text-[#facc15]">Lv.${m.lv || 1} (${m.exp || 0}/100)</span></div>
+                    <div class="text-[11px] text-[#a99882]">HP ${m.hp}/${getMemberMaxHp(m)} · ATK ${getMemberAtk(m)}</div>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <button onclick="cycleMemberRow('${m.id}')" class="px-2 py-1 rounded bg-[#26201a] border border-[#b88b4a] text-[#f6d992] text-[11px] font-bold">${rowNames[m.row].split(' ')[0]}</button>
+                    ${m.type !== 'leader' ? `
+                      <button onclick="transferMember('${m.id}')" class="px-1.5 py-1 rounded bg-[#1e3a5f] text-sky-200 text-[10px] font-bold" title="같은 도시의 다른 부대로 이동">전속</button>
+                      <button onclick="dismissMember('${m.id}')" class="px-1.5 py-1 rounded bg-[#451a1a] text-red-200 text-[10px] font-bold" title="해고하여 급료 절감">해고</button>
+                    ` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="space-y-1.5 pt-2 border-t border-[#4a3c2c]">
+            <div class="text-xs font-bold text-[#f6d992]">보유 화물 (${getSquadCargoCount(sq)} / ${getSquadMaxCap(sq)})</div>
+            ${cargoEntries.length === 0 ? '<div class="text-xs text-[#a99882]">적재된 교역품이 없습니다.</div>' : cargoEntries.map(([gid, q]) => {
+              const g = GOODS.find(x => x.id === gid);
+              return `<div class="flex justify-between text-xs bg-[#120f0c] px-2.5 py-1.5 rounded border border-[#3d3124]"><span>${g.name}</span><strong>${q}개</strong></div>`;
+            }).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function renderAll() {
+      renderHUD();
+      renderMap();
+      renderSquads();
+      renderLogs();
+      renderTabContent();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // ==================== EVENT BINDINGS ====================
+    window.selectSquad = function(id) {
+      state.selectedSquadId = id;
+      const sq = getSquad(id);
+      if (sq && !sq.targetCityId) state.selectedCityId = sq.cityId;
+      SoundFX.play('click');
+      renderAll();
+    };
+
+    window.buyGood = buyGood;
+    window.sellGood = sellGood;
+    window.performShow = performShow;
+    window.hireMember = hireMember;
+    window.buyVehicle = buyVehicle;
+    window.cycleMemberRow = cycleMemberRow;
+    window.acceptMission = acceptMission;
+
+    const mapContainer = document.getElementById('map-container');
+    let isDraggingMap = false;
+    let dragStartX = 0, dragStartY = 0, scrollStartX = 0, scrollStartY = 0, didDrag = false;
+
+    mapContainer.addEventListener('mousedown', e => {
+      isDraggingMap = true;
+      didDrag = false;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      scrollStartX = mapContainer.scrollLeft;
+      scrollStartY = mapContainer.scrollTop;
+    });
+    window.addEventListener('mousemove', e => {
+      if (!isDraggingMap) return;
+      const dx = e.clientX - dragStartX;
+      const dy = e.clientY - dragStartY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) didDrag = true;
+      mapContainer.scrollLeft = scrollStartX - dx;
+      mapContainer.scrollTop = scrollStartY - dy;
+    });
+    window.addEventListener('mouseup', () => { isDraggingMap = false; });
+
+    function centerMapOnSquad() {
+      const sq = getSquad(state.selectedSquadId);
+      const c = getCity(sq.cityId);
+      const targetX = c.x * 920 - mapContainer.clientWidth / 2;
+      const targetY = c.y * 518 - mapContainer.clientHeight / 2;
+      mapContainer.scrollTo({ left: Math.max(0, targetX), top: Math.max(0, targetY), behavior: 'smooth' });
+    }
+    document.getElementById('btn-center-map').addEventListener('click', centerMapOnSquad);
+
+    document.getElementById('world-canvas').addEventListener('click', e => {
+      if (didDrag) return;
+      const rect = e.target.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width;
+      const y = (e.clientY - rect.top) / rect.height;
+      let clicked = null;
+      let minDist = 0.07;
+      CITIES.forEach(c => {
+        const d = Math.hypot(c.x - x, c.y - y);
+        if (d < minDist) { minDist = d; clicked = c; }
+      });
+      if (clicked) {
+        state.selectedCityId = clicked.id;
+        SoundFX.play('click');
+        renderMap();
+        renderTabContent();
+      }
+    });
+
+    document.getElementById('btn-move-here').addEventListener('click', () => {
+      moveSquadTo(state.selectedSquadId, state.selectedCityId);
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        SoundFX.play('click');
+        renderTabContent();
+      });
+    });
+
+    document.getElementById('btn-pause').addEventListener('click', () => {
+      state.paused = !state.paused;
+      SoundFX.play('click');
+      renderHUD();
+    });
+
+    [1, 2, 4].forEach(s => {
+      document.getElementById(`btn-speed-${s}`).addEventListener('click', () => {
+        state.paused = false;
+        state.speed = s;
+        SoundFX.play('click');
+        renderHUD();
+      });
+    });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      SoundFX.muted = !SoundFX.muted;
+      document.getElementById('btn-sound').innerHTML = `<i data-lucide="${SoundFX.muted ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>`;
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('btn-help').addEventListener('click', showHelpModal);
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      showModal(`
+        <div class="text-center space-y-3">
+          <h3 class="text-base font-extrabold text-[#f6d992]">새 게임을 시작할까요?</h3>
+          <p class="text-xs text-[#b9a892]">현재 진행 상황과 저장 데이터가 초기화됩니다.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="closeModal()" class="py-2 rounded bg-[#26201a] border border-[#4a3c2c] text-xs font-bold">취소</button>
+            <button onclick="resetGame()" class="py-2 rounded bg-red-700 hover:bg-red-600 text-white text-xs font-bold">초기화</button>
+          </div>
+        </div>
+      `);
+    });
+
+    window.addEventListener('resize', renderMap);
+    window.onload = () => {
+      renderAll();
+      startLoop();
+      setTimeout(centerMapOnSquad, 100);
+    };
+  </script>
+</body>
+</html>
