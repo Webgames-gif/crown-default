@@ -83,6 +83,9 @@
           <span id="hud-debt" class="text-xs sm:text-sm font-extrabold text-[#f87171] tabular-nums">10,000,000 G</span>
         </div>
         <div class="flex items-center gap-1">
+          <button onclick="watchRewardedAd('gold')" class="retro-btn px-2 py-1 rounded bg-emerald-800 hover:bg-emerald-700 border border-emerald-500 text-emerald-100 text-[11px] font-bold flex items-center gap-1" title="광고 보고 긴급 군자금 10,000 G 받기">
+            <i data-lucide="gift" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">긴급지원</span>
+          </button>
           <button id="btn-sound" class="retro-btn p-1.5 rounded bg-[#26201a] border border-[#4a3c2c] text-[#d9c7ae] hover:text-white" title="효과음 켜기/끄기">
             <i data-lucide="volume-2" class="w-4 h-4"></i>
           </button>
@@ -196,6 +199,36 @@
 
   <script>
     // ==================== ASSETS (Inline Portraits) ====================
+    const MONETAG_REWARD_URL = "https://uplcm.com/4/12502902";
+    let lastRewardAdAt = 0;
+
+    window.watchRewardedAd = function(kind) {
+      const now = Date.now();
+      const waitSec = Math.ceil((60000 - (now - lastRewardAdAt)) / 1000);
+      if (lastRewardAdAt > 0 && waitSec > 0) {
+        return showToast(`보상형 광고는 ${waitSec}초 뒤에 다시 이용할 수 있습니다.`, 'info');
+      }
+      lastRewardAdAt = now;
+      window.open(MONETAG_REWARD_URL, '_blank', 'noopener');
+
+      if (kind === 'gold') {
+        state.gold += 10000;
+        SoundFX.play('coin');
+        showToast('광고 보상! 긴급 군자금 +10,000 G 지급 완료', 'success');
+        addLog('[후원] 긴급 군자금 10,000 G를 지원받았습니다.');
+        if (document.getElementById('modal-overlay').classList.contains('flex')) {
+          showCollectorModal();
+        }
+      } else if (kind === 'heal') {
+        const sq = getSquad(state.selectedSquadId);
+        sq.members.forEach(m => { m.hp = getMemberMaxHp(m); });
+        SoundFX.play('coin');
+        showToast(`${sq.name} 전원 체력이 100% 회복되었습니다!`, 'success');
+        addLog(`[후원] ${sq.name} 전원 체력을 완치했습니다.`);
+      }
+      renderAll();
+    };
+
     const PORTRAITS = {
       kyle: "kyle.jpg",
       vera: "vera.jpg",
@@ -1445,7 +1478,10 @@
             <div class="p-3 rounded bg-red-950/60 border border-red-600 text-xs text-red-200 text-center">
               소지금이 부족하여 상환할 수 없습니다! 가문의 채무 불이행이 선언되었습니다.
             </div>
-            <button onclick="triggerGameOver()" class="w-full py-2 rounded bg-red-700 hover:bg-red-600 text-white font-bold text-xs">결과 확인</button>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="watchRewardedAd('gold')" class="py-2 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs">광고 보고 +10,000G 구제</button>
+              <button onclick="triggerGameOver()" class="py-2 rounded bg-red-700 hover:bg-red-600 text-white font-bold text-xs">파산 진행</button>
+            </div>
           `}
         </div>
       `);
@@ -1939,6 +1975,7 @@
                 <button onclick="performShow()" class="py-2 rounded bg-[#8b5e2b] hover:bg-[#a67236] text-white font-bold text-xs">광장 공연 (4시간)</button>
                 <button onclick="patrolSkirmish()" class="py-2 rounded bg-[#7f2d2d] hover:bg-[#993838] text-white font-bold text-xs">외곽 순찰 토벌</button>
               </div>
+              <button onclick="watchRewardedAd('heal')" class="w-full py-1.5 rounded bg-emerald-900/70 hover:bg-emerald-800 border border-emerald-600/60 text-emerald-200 font-bold text-[11px]">광고 보고 부대 전원 체력 100% 회복</button>
             </div>
           ` : `
             <div class="p-3 rounded bg-[#120f0c] border border-[#3d3124] text-xs text-[#a99882]">
